@@ -30,6 +30,12 @@ test('ledger aggregates per day, drops malformed events and orders slow calls', 
   assert.equal(view.slow[0].durationMs, 2500)
   assert.equal(view.slow[0].ok, false)
   assert.equal(view.failureRate, Math.round(1 / 3 * 1000) / 1000)
+  // Heartbeat material: the newest outcomes per server, oldest first, outcome only.
+  assert.equal(view.servers.length, 1)
+  assert.equal(view.servers[0].id, 'alpha')
+  assert.deepEqual(view.servers[0].recent.map(row => row.ok), [true, false, true], 'oldest first: ok, timeout, ok')
+  assert.ok(view.servers[0].recent.every(row => Object.keys(row).length === 2), 'beats carry time and result only')
+  assert.ok(view.servers[0].recent.every((row, index, rows) => index === 0 || row.at >= rows[index - 1].at), 'beats are ordered oldest to newest')
   await ledger.dispose()
 })
 

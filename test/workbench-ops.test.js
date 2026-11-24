@@ -550,6 +550,7 @@ test('statsOverview aggregates persisted ledger events', async t => {
   assert.equal(view.slow[0].durationMs, 3000)
   assert.equal(view.slow[0].ok, false)
   assert.deepEqual(view.days[0].failures, 1)
+  assert.deepEqual(view.servers, [{id: 'alpha', recent: [{at: now, ok: true}, {at: now, ok: false}, {at: now, ok: true}]}], 'per-server heartbeat rides along')
   await assert.rejects(() => f.web.statsOverview({days: 0}), error => error.code === 'INVALID_INPUT')
   await assert.rejects(async () => f.web.logTail({id: 'missing'}), error => error.code === 'SERVER_NOT_FOUND')
 })

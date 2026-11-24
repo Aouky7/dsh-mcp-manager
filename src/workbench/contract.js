@@ -115,7 +115,8 @@ export function createContract(z) {
   const statsData = z.strictObject({days: z.array(z.strictObject({date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), calls: count, failures: count})).max(30),
     totals: z.strictObject({calls: count, failures: count, durationMs: count}), failureRate: z.number().min(0).max(1),
     top: z.array(z.strictObject({tool: z.string().max(1024), calls: count, failures: count, avgMs: count, maxMs: count})).max(12),
-    slow: z.array(z.strictObject({tool: z.string().max(1024), serverId: id, at: stamp, durationMs: stamp, ok: z.boolean()})).max(8)})
+    slow: z.array(z.strictObject({tool: z.string().max(1024), serverId: id, at: stamp, durationMs: stamp, ok: z.boolean()})).max(8),
+    servers: z.array(z.strictObject({id, recent: z.array(z.strictObject({at: stamp, ok: z.boolean()})).max(12)})).max(32)})
   const logData = z.strictObject({level: z.string().max(16).nullable(),
     lines: z.array(z.strictObject({at: stamp, level: z.string().max(16), logger: z.string().max(64).nullable(), data: z.string().max(4000)})).max(300)})
   const definitions = {

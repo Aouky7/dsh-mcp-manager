@@ -134,7 +134,8 @@ window.__ModuleLoader__.load({
       const statsData = z.strictObject({days: z.array(z.strictObject({date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), calls: count, failures: count})).max(30),
         totals: z.strictObject({calls: count, failures: count, durationMs: count}), failureRate: z.number().min(0).max(1),
         top: z.array(z.strictObject({tool: z.string().max(1024), calls: count, failures: count, avgMs: count, maxMs: count})).max(12),
-        slow: z.array(z.strictObject({tool: z.string().max(1024), serverId: id, at: stamp, durationMs: stamp, ok: z.boolean()})).max(8)})
+        slow: z.array(z.strictObject({tool: z.string().max(1024), serverId: id, at: stamp, durationMs: stamp, ok: z.boolean()})).max(8),
+        servers: z.array(z.strictObject({id, recent: z.array(z.strictObject({at: stamp, ok: z.boolean()})).max(12)})).max(32)})
       const logData = z.strictObject({level: z.string().max(16).nullable(),
         lines: z.array(z.strictObject({at: stamp, level: z.string().max(16), logger: z.string().max(64).nullable(), data: z.string().max(4000)})).max(300)})
       const definitions = {
@@ -227,7 +228,7 @@ window.__ModuleLoader__.load({
     .mwb[data-scroll=y] .mwb-grid{flex:1;min-block-size:0;overflow:hidden;align-items:stretch;grid-template-rows:minmax(0,1fr)}
     .mwb[data-scroll=y] .mwb-grid>.mwb-directory,.mwb[data-scroll=y] .mwb-grid>.mwb-detail,.mwb[data-scroll=y] .mwb-grid>.mwb-dashboard{overflow-y:auto;min-block-size:0}
     .mwb[data-scroll=y] .mwb-statusbar{position:sticky;inset-block-end:0;z-index:4;background:var(--wb-surface)}
-    .mwb-shell{--wb-ink:var(--dsw-alias-label-primary,CanvasText);--wb-sub:var(--dsw-alias-label-secondary,CanvasText);--wb-line:var(--dsw-alias-border-l2,GrayText);--wb-surface:var(--dsw-alias-bg-layer-1,Canvas);--wb-hover:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2,Canvas));--wb-blue:var(--dsw-alias-state-business-primary,Highlight);--wb-on-blue:var(--dsw-alias-label-primary-foreground,HighlightText);--wb-good:var(--dsw-alias-state-success-primary,var(--wb-ink));--wb-warn:var(--dsw-alias-state-warn-primary,var(--wb-ink));--wb-warn-text:var(--dsw-alias-state-warn-label,var(--wb-ink));--wb-bad:var(--dsw-alias-label-error,var(--wb-ink));--wb-bad-mark:var(--dsw-alias-state-error-primary,var(--wb-bad));--wb-idle:var(--dsw-alias-state-idle-primary,var(--wb-sub));--wb-cat-1:oklch(62% .14 25);--wb-cat-2:oklch(62% .14 70);--wb-cat-3:oklch(62% .14 145);--wb-cat-4:oklch(62% .14 185);--wb-cat-5:oklch(62% .14 230);--wb-cat-6:oklch(62% .14 280);--wb-cat-7:oklch(62% .14 320);--wb-cat-8:oklch(62% .14 30);max-inline-size:94rem;margin-inline:auto;padding:clamp(12px,2.7%,32px);overflow-wrap:anywhere}
+    .mwb-shell{--wb-ink:var(--dsw-alias-label-primary,CanvasText);--wb-sub:var(--dsw-alias-label-secondary,CanvasText);--wb-line:var(--dsw-alias-border-l2,GrayText);--wb-line-soft:color-mix(in srgb,var(--wb-line) 55%,transparent);--wb-surface:var(--dsw-alias-bg-layer-1,Canvas);--wb-surface-2:var(--dsw-alias-bg-layer-2,color-mix(in srgb,var(--wb-ink) 3%,var(--wb-surface)));--wb-hover:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-2,Canvas));--wb-blue:var(--dsw-alias-state-business-primary,Highlight);--wb-on-blue:var(--dsw-alias-label-primary-foreground,HighlightText);--wb-good:var(--dsw-alias-state-success-primary,var(--wb-ink));--wb-warn:var(--dsw-alias-state-warn-primary,var(--wb-ink));--wb-warn-text:var(--dsw-alias-state-warn-label,var(--wb-ink));--wb-bad:var(--dsw-alias-label-error,var(--wb-ink));--wb-bad-mark:var(--dsw-alias-state-error-primary,var(--wb-bad));--wb-idle:var(--dsw-alias-state-idle-primary,var(--wb-sub));--wb-cat-1:oklch(62% .14 25);--wb-cat-2:oklch(62% .14 70);--wb-cat-3:oklch(62% .14 145);--wb-cat-4:oklch(62% .14 185);--wb-cat-5:oklch(62% .14 230);--wb-cat-6:oklch(62% .14 280);--wb-cat-7:oklch(62% .14 320);--wb-cat-8:oklch(62% .14 30);max-inline-size:100rem;margin-inline:auto;padding:clamp(12px,2.2%,28px) clamp(12px,2.4%,32px);overflow-wrap:anywhere}
     @media (prefers-color-scheme:dark){.mwb-shell{--wb-cat-1:oklch(76% .11 25);--wb-cat-2:oklch(76% .11 70);--wb-cat-3:oklch(76% .11 145);--wb-cat-4:oklch(76% .11 185);--wb-cat-5:oklch(76% .11 230);--wb-cat-6:oklch(76% .11 280);--wb-cat-7:oklch(76% .11 320);--wb-cat-8:oklch(76% .11 30)}}
     .mwb .mwb-vh{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
     .mwb :where(h1,h2,h3,p,ul,ol,dl,dd,pre){margin:0}
@@ -235,269 +236,283 @@ window.__ModuleLoader__.load({
     .mwb :where(button,input,select,textarea){font:inherit;color:inherit;min-inline-size:0}
     .mwb :where(button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--wb-blue);outline-offset:2px}
     .mwb :where(h2[tabindex],h3[tabindex]):focus{outline:2px solid var(--wb-blue);outline-offset:3px}
-    .mwb .mwb-header,.mwb .mwb-pane-head,.mwb .mwb-section-head{display:flex;align-items:center;justify-content:space-between;gap:9px 14px;flex-wrap:wrap;min-inline-size:0}
-    .mwb .mwb-console-top{min-inline-size:0}
-    .mwb .mwb-header{padding-block:1px 13px}
-    .mwb .mwb-title-block{display:grid;gap:4px;min-inline-size:0}
+    .mwb .mwb-header,.mwb .mwb-pane-head,.mwb .mwb-section-head{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;min-inline-size:0}
+    .mwb .mwb-console-top{min-inline-size:0;border-block-end:1px solid var(--wb-line-soft);margin-block-end:12px}
+    .mwb .mwb-header{padding-block:2px 10px}
+    .mwb .mwb-title-block{display:grid;gap:3px;min-inline-size:0}
     .mwb .mwb-header-meta{color:var(--wb-sub);font-size:12px}
     .mwb .mwb-meta-count{display:inline-flex;align-items:center;gap:5px;min-inline-size:0}
-    .mwb .mwb-title{display:flex;align-items:center;gap:9px;font-size:21px;font-size:clamp(21px,2.8cqi,28px);font-weight:700;letter-spacing:-.022em}
+    .mwb .mwb-title{display:flex;align-items:center;gap:9px;font-size:21px;font-size:clamp(20px,2.4cqi,26px);font-weight:700;letter-spacing:-.022em}
     .mwb .mwb-title svg{flex:none}
     .mwb .mwb-heading{font-size:19px;font-weight:660;letter-spacing:-.012em;max-inline-size:100%;min-inline-size:0}
-    .mwb .mwb-subhead{font-size:15px;font-weight:660;max-inline-size:100%;min-inline-size:0}
+    .mwb .mwb-subhead{font-size:15px;font-weight:660;letter-spacing:-.008em;max-inline-size:100%;min-inline-size:0}
     .mwb .mwb-muted,.mwb .mwb-hint{color:var(--wb-sub)}
     .mwb .mwb-hint{display:block;font-size:12px;font-weight:400}
     .mwb .mwb-num{font-variant-numeric:tabular-nums}
     .mwb :where(.mwb-tech,pre,code){font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
     .mwb .mwb-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-inline-size:0}
-    .mwb .mwb-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--wb-line);border-radius:7px;padding:5px 10px;min-block-size:34px;max-inline-size:100%;background:transparent;text-align:center;cursor:pointer;overflow-wrap:anywhere}
+    .mwb .mwb-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--wb-line-soft);border-radius:8px;padding:5px 11px;min-block-size:34px;max-inline-size:100%;background:var(--wb-surface);text-align:center;cursor:pointer;overflow-wrap:anywhere;transition:background-color 140ms ease,border-color 140ms ease}
     .mwb .mwb-button svg{flex:none}
     .mwb .mwb-button[data-kind=primary]{color:var(--wb-on-blue);background:var(--wb-blue);border-color:transparent;font-weight:640}
-    .mwb .mwb-button[data-kind=quiet]{border-color:transparent;color:var(--wb-sub)}
-    .mwb .mwb-button[data-kind=danger]{color:var(--wb-bad)}
+    .mwb .mwb-button[data-kind=quiet]{border-color:transparent;background:transparent;color:var(--wb-sub)}
+    .mwb .mwb-button[data-kind=danger]{color:var(--wb-bad);border-color:color-mix(in srgb,var(--wb-bad-mark) 32%,transparent)}
     .mwb :where(button:disabled){opacity:.53;cursor:default}
     @media (hover:hover){.mwb .mwb-button:not(:disabled):not([data-kind=primary]):hover,.mwb .mwb-tab:not([aria-selected=true]):hover,.mwb .mwb-switch:not(:disabled):hover{background:var(--wb-hover)}.mwb .mwb-button[data-kind=primary]:not(:disabled):hover{filter:brightness(.94)}}
-    .mwb .mwb-messages{display:grid;gap:6px}
-    .mwb .mwb-messages:not(:empty){margin-block:4px 12px}
-    .mwb .mwb-notice{border-inline-start:3px solid var(--wb-line);padding:8px 10px;background:var(--wb-surface);overflow-wrap:anywhere}
-    .mwb .mwb-notice[data-tone=error]{border-inline-start-color:var(--wb-bad-mark)}
-    .mwb .mwb-notice[data-tone=warn]{border-inline-start-color:var(--wb-warn)}
-    .mwb .mwb-distribution{display:flex;align-items:stretch;gap:2px;border:1px solid var(--wb-line);border-radius:9px;padding:3px;margin-block:0 12px;background:var(--wb-surface);min-inline-size:0}
-    .mwb .mwb-segment{position:relative;display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;flex:1 1 0%;min-block-size:42px;min-inline-size:0;padding:0 11px;border:0;border-radius:6px;color:var(--wb-sub);background:color-mix(in srgb,var(--seg-tone) 16%,var(--wb-surface));box-shadow:inset 0 3px 0 var(--seg-tone);cursor:pointer;text-align:start;white-space:nowrap;overflow:hidden;container:seg / inline-size;animation:mwb-seg-grow 360ms ease-out}
+    .mwb .mwb-messages{display:grid;gap:8px}
+    .mwb .mwb-messages:not(:empty){margin-block:2px 12px}
+    .mwb .mwb-notice{border:1px solid var(--wb-line-soft);border-inline-start:3px solid var(--wb-line);border-radius:10px;padding:9px 12px;background:var(--wb-surface-2);overflow-wrap:anywhere}
+    .mwb .mwb-notice[data-tone=error]{border-inline-start-color:var(--wb-bad-mark);background:color-mix(in srgb,var(--wb-bad-mark) 8%,var(--wb-surface))}
+    .mwb .mwb-notice[data-tone=warn]{border-inline-start-color:var(--wb-warn);background:color-mix(in srgb,var(--wb-warn) 8%,var(--wb-surface))}
+    .mwb .mwb-distribution{display:inline-flex;align-items:stretch;gap:3px;border:1px solid var(--wb-line-soft);border-radius:10px;padding:3px;margin-block:0 2px;background:var(--wb-surface-2);max-inline-size:100%;min-inline-size:0}
+    .mwb .mwb-segment{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-block-size:32px;min-inline-size:4.6rem;padding:0 11px;border:0;border-radius:7px;color:var(--wb-sub);background:transparent;cursor:pointer;white-space:nowrap;overflow:hidden;container:seg / inline-size;transition:background-color 140ms ease,color 140ms ease}
     .mwb .mwb-segment[data-group=all]{--seg-tone:var(--wb-blue)}
     .mwb .mwb-segment[data-group=online]{--seg-tone:var(--wb-good)}
     .mwb .mwb-segment[data-group=fault]{--seg-tone:var(--wb-bad-mark)}
     .mwb .mwb-segment[data-group=progress]{--seg-tone:var(--wb-warn)}
     .mwb .mwb-segment[data-group=offline]{--seg-tone:var(--wb-idle)}
     .mwb .mwb-segment[data-group=disabled]{--seg-tone:var(--wb-line)}
-    .mwb .mwb-segment[aria-pressed=true]{color:var(--wb-ink);font-weight:650;background:color-mix(in srgb,var(--seg-tone) 26%,var(--wb-surface))}
-    .mwb .mwb-segment[data-zero=true]{justify-content:center;min-inline-size:26px;padding-inline:8px}
-    .mwb .mwb-segment[data-zero=true] .mwb-dot,.mwb .mwb-segment[data-zero=true] .mwb-seg-label{display:none}
+    .mwb .mwb-segment[aria-pressed=true]{color:var(--wb-ink);font-weight:650;background:var(--wb-surface);box-shadow:inset 0 0 0 1px var(--wb-line-soft),inset 0 -2px 0 var(--seg-tone)}
+    .mwb .mwb-segment[data-zero=true]{opacity:.55}
+    .mwb .mwb-segment[data-zero=true][aria-pressed=true]{opacity:1}
     .mwb .mwb-segment .mwb-num{min-inline-size:1ch;color:var(--wb-ink);font-size:13px;font-weight:650}
-    @media (hover:hover){.mwb .mwb-segment:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--seg-tone) 10%,var(--wb-surface))}}
-    @container seg (max-width:9rem){.mwb .mwb-seg-label{display:none}}
-    @keyframes mwb-seg-grow{from{flex-grow:0}}
-    @media (prefers-reduced-motion:reduce){.mwb .mwb-segment{animation:none}.mwb .mwb-skeleton-bar{animation:none;opacity:.4}}
+    @media (hover:hover){.mwb .mwb-segment:not([aria-pressed=true]):hover{background:var(--wb-hover);opacity:1}}
+    @container seg (max-width:4.4rem){.mwb .mwb-seg-label{display:none}}
+    @media (prefers-reduced-motion:reduce){.mwb .mwb-skeleton-bar{animation:none;opacity:.4}.mwb .mwb-button,.mwb .mwb-segment,.mwb .mwb-server,.mwb .mwb-overlay,.mwb .mwb-drawer{transition:none;animation:none}}
     .mwb .mwb-dot{display:inline-block;inline-size:7px;block-size:7px;flex:none;border-radius:100%;background:currentColor;color:var(--dsw-alias-state-idle-primary,var(--wb-sub))}
     .mwb .mwb-dot[data-tone=online]{color:var(--wb-good)}
     .mwb .mwb-dot[data-tone=fault]{color:var(--wb-bad-mark)}
     .mwb .mwb-dot[data-tone=progress]{color:var(--wb-warn)}
     .mwb .mwb-dot[data-tone=disabled]{border:1px solid currentColor;background:transparent}
-    .mwb .mwb-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;min-inline-size:0}
-    .mwb .mwb-badge[data-tone=fault]{color:var(--wb-bad)}
-    .mwb .mwb-badge[data-tone=progress]{color:var(--wb-warn-text)}
-    .mwb .mwb-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;min-inline-size:0}
+    .mwb .mwb-badge{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--wb-idle) 12%,transparent);font-size:12px;font-weight:600;white-space:nowrap;min-inline-size:0}
+    .mwb .mwb-badge[data-tone=online]{color:var(--wb-good);background:color-mix(in srgb,var(--wb-good) 14%,transparent)}
+    .mwb .mwb-badge[data-tone=fault]{color:var(--wb-bad);background:color-mix(in srgb,var(--wb-bad-mark) 14%,transparent)}
+    .mwb .mwb-badge[data-tone=progress]{color:var(--wb-warn-text);background:color-mix(in srgb,var(--wb-warn) 16%,transparent)}
+    .mwb .mwb-badge[data-tone=disabled]{color:var(--wb-sub);background:color-mix(in srgb,var(--wb-line) 16%,transparent)}
+    .mwb .mwb-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start;min-inline-size:0}
     .mwb .mwb-directory,.mwb .mwb-detail{min-inline-size:0}
-    .mwb .mwb-compare-tools{display:flex;align-items:flex-end;flex-wrap:wrap;gap:7px 10px;margin-block:8px 10px}
+    .mwb .mwb-compare-tools{display:flex;align-items:flex-end;flex-wrap:wrap;gap:8px 10px;margin-block:10px 12px}
     .mwb .mwb-compare-tools>:first-child{flex:1 1 11rem}
     .mwb .mwb-compare-tools>:not(:first-child){flex:0 1 10rem}
     .mwb .mwb-field{min-inline-size:0;display:grid;align-content:start;gap:4px;font-size:13px;font-weight:560}
-    .mwb .mwb-field :where(input,select,textarea){inline-size:100%;max-inline-size:100%;min-block-size:34px;padding:5px 8px;border:1px solid var(--wb-line);border-radius:6px;background:var(--wb-surface);font-weight:400}
+    .mwb .mwb-field :where(input,select,textarea){inline-size:100%;max-inline-size:100%;min-block-size:34px;padding:5px 10px;border:1px solid var(--wb-line-soft);border-radius:8px;background:var(--wb-surface);font-weight:400;transition:border-color 140ms ease}
     .mwb .mwb-field :where(input,textarea)::placeholder{color:var(--wb-sub)}
     .mwb .mwb-field :where(input[readonly],input:disabled,select:disabled,textarea:disabled){background:var(--wb-hover);color:var(--wb-sub)}
     .mwb .mwb-field textarea{resize:vertical}
-    .mwb .mwb-table{border-collapse:collapse;inline-size:100%;table-layout:fixed;border-block:1px solid var(--wb-line)}
-    .mwb .mwb-table :where(th,td){padding:7px 9px;text-align:start;vertical-align:top;overflow-wrap:anywhere}
-    .mwb .mwb-table thead{color:var(--wb-sub);background:var(--wb-surface);font-size:12px}
-    .mwb .mwb-table th{font-weight:620}
-    .mwb .mwb-table th:nth-child(1){inline-size:27%}
-    .mwb .mwb-table th:nth-child(2){inline-size:21%}
-    .mwb .mwb-table th:nth-child(3){inline-size:13%}
-    .mwb .mwb-table th:nth-child(4){inline-size:22%}
-    .mwb .mwb-table th:nth-child(5){inline-size:13%}
-    .mwb .mwb-table td:nth-child(3){font-variant-numeric:tabular-nums}
-    .mwb .mwb-table tbody tr{border-block-start:1px solid var(--wb-line);cursor:pointer}
-    @media (hover:hover){.mwb .mwb-table tbody tr:not([data-selected=true]):not([data-locked=true]):hover{background:var(--wb-hover)}}
-    .mwb .mwb-table tbody tr[data-selected=true]{background:var(--wb-hover);background:color-mix(in srgb,var(--wb-blue) 10%,var(--wb-surface))}
-    .mwb .mwb-table tbody tr[data-locked=true]{cursor:default}
-    .mwb .mwb-table tbody tr[data-selected=true] td:first-child{box-shadow:inset 3px 0 var(--wb-blue)}
-    .mwb .mwb-row-open{display:block;border:0;background:transparent;padding:0;color:var(--wb-ink);font-weight:645;text-align:start;cursor:pointer;max-inline-size:100%;overflow-wrap:anywhere}
-    .mwb .mwb-col-label{display:none}
-    .mwb .mwb-last-error{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;color:var(--wb-bad);margin-block-start:2px}
-    .mwb .mwb-empty{display:grid;gap:6px;justify-items:start;border-block:1px solid var(--wb-line);padding:16px 2px}
+    .mwb .mwb-list-tools{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:end;gap:8px;margin-block:6px 10px}
+    .mwb .mwb-list-tools .mwb-field{font-size:12px}
+    .mwb .mwb-list-tools .mwb-field :where(input,select){min-block-size:32px;padding-block:3px}
+    .mwb .mwb-list-tools .mwb-button{min-block-size:32px}
+    .mwb .mwb-server-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+    .mwb .mwb-server{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:0 8px;padding:9px 10px 9px 12px;border-radius:9px;border:0;cursor:pointer;transition:background-color 120ms ease}
+    .mwb .mwb-server[data-locked=true]{cursor:default}
+    .mwb .mwb-server[data-selected=true]{background:color-mix(in srgb,var(--wb-blue) 9%,var(--wb-surface));box-shadow:inset 2px 0 var(--wb-blue)}
+    .mwb .mwb-server[data-selected=true] .mwb-row-open{color:var(--wb-blue)}
+    @media (hover:hover){.mwb .mwb-server:not([data-selected=true]):not([data-locked=true]):hover{background:var(--wb-hover)}}
+    .mwb .mwb-server-body{display:grid;gap:3px;min-inline-size:0}
+    .mwb .mwb-server-head{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;min-inline-size:0}
+    .mwb .mwb-row-open{display:block;border:0;background:transparent;padding:0;color:var(--wb-ink);font-weight:640;font-size:14px;text-align:start;cursor:pointer;max-inline-size:100%;min-block-size:20px;overflow-wrap:anywhere}
+    .mwb .mwb-transport{font-size:11px;white-space:nowrap}
+    .mwb .mwb-server-spacer{flex:1 1 0}
+    .mwb .mwb-heartbeat{display:inline-flex;align-items:flex-end;gap:2px;flex:none;inline-size:calc(12 * 6px - 2px)}
+    .mwb .mwb-beat{display:block;inline-size:4px;block-size:14px;border-radius:1px;background:var(--wb-line-soft)}
+    .mwb .mwb-beat[data-tone=ok]{background:var(--wb-good)}
+    .mwb .mwb-beat[data-tone=fault]{background:var(--wb-bad-mark)}
+    .mwb .mwb-server-meta{display:flex;align-items:baseline;gap:3px 12px;flex-wrap:wrap;min-inline-size:0;font-size:12px;color:var(--wb-sub);padding-inline-end:5rem}
+    .mwb .mwb-server-meta .mwb-num{color:var(--wb-ink);font-weight:620}
+    .mwb .mwb-last-error{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;color:var(--wb-bad)}
+    .mwb .mwb-server-actions{position:absolute;inset-inline-end:8px;inset-block-end:7px}
+    .mwb .mwb-row-clone{opacity:0;min-block-size:28px;padding:2px 8px}
+    .mwb .mwb-server:hover .mwb-row-clone,.mwb .mwb-server:focus-within .mwb-row-clone,.mwb .mwb-server[data-selected=true] .mwb-row-clone{opacity:1}
+    @media (hover:none){.mwb .mwb-row-clone{opacity:1}}
+    .mwb .mwb-empty{display:grid;gap:6px;justify-items:start;border:1px dashed var(--wb-line-soft);border-radius:10px;padding:18px 16px}
     .mwb .mwb-skeleton{display:grid;gap:9px;margin-block:10px;min-inline-size:0}
     .mwb .mwb-skeleton-row{display:flex;gap:10px;align-items:center;min-inline-size:0}
     .mwb .mwb-skeleton-bar{display:block;inline-size:40%;block-size:10px;border-radius:6px;background:var(--dsw-alias-bg-skeleton,var(--wb-hover));animation:mwb-shimmer 1.2s ease-in-out infinite}
     .mwb .mwb-skeleton-row .mwb-skeleton-bar:last-child{inline-size:55%}
     @keyframes mwb-shimmer{50%{opacity:.4}}
-    .mwb .mwb-dashboard{display:grid;gap:12px;align-content:start;min-inline-size:0}
-    .mwb .mwb-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:8px}
-    .mwb .mwb-brick{display:grid;gap:3px;padding:8px 11px;border:1px solid var(--wb-line);border-radius:6px;background:var(--wb-surface);min-inline-size:0}
+    .mwb .mwb-dashboard{display:grid;grid-template-rows:max-content max-content;gap:14px;align-content:start;min-inline-size:0}
+    .mwb .mwb-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--wb-line-soft);border-radius:12px;overflow:hidden;background:var(--wb-surface)}
+    .mwb .mwb-brick{display:grid;gap:2px;padding:12px 14px;border:0;border-inline-start:1px solid var(--wb-line-soft);border-block-start:1px solid var(--wb-line-soft);background:transparent;min-inline-size:0}
+    .mwb .mwb-brick:nth-child(3n+1){border-inline-start:0}
+    .mwb .mwb-brick:nth-child(-n+3){border-block-start:0}
     .mwb .mwb-brick .mwb-dot{color:var(--cat)}
-    .mwb .mwb-brick-value{display:flex;align-items:center;gap:7px;font-size:19px;font-weight:700;letter-spacing:-.012em}
-    .mwb .mwb-card{display:grid;gap:7px;padding:10px 12px;border:1px solid var(--wb-line);border-radius:9px;background:var(--wb-surface);min-inline-size:0}
+    .mwb .mwb-brick-value{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+    .mwb .mwb-bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-inline-size:0}
+    .mwb .mwb-card{display:grid;gap:8px;align-content:start;padding:14px 16px;border:1px solid var(--wb-line-soft);border-radius:12px;background:var(--wb-surface);min-inline-size:0}
+    .mwb .mwb-stats-card{grid-column:span 2}
+    .mwb .mwb-health{grid-column:span 2}
     .mwb .mwb-conflicts{border-inline-start:3px solid var(--wb-warn)}
-    .mwb .mwb-rank{list-style:none;padding:0;display:grid;gap:9px}
+    .mwb .mwb-rank{list-style:none;padding:0;display:grid;gap:10px}
     .mwb .mwb-rank>li{display:grid;gap:5px;min-inline-size:0}
     .mwb .mwb-rank-row{display:flex;align-items:baseline;gap:4px 9px;flex-wrap:wrap;min-inline-size:0}
     .mwb .mwb-rank .mwb-dot{color:var(--cat)}
     .mwb .mwb-rank-row .mwb-num{color:var(--wb-ink);font-weight:640}
-    .mwb .mwb-rank-bar{display:block;block-size:3px;border-radius:2px;background:var(--cat);min-inline-size:0}
+    .mwb .mwb-rank-bar{display:block;block-size:4px;border-radius:999px;background:var(--cat);min-inline-size:0}
     .mwb .mwb-conflict-list{list-style:none;padding:0;display:grid;gap:6px}
     .mwb .mwb-conflict-list>li{display:flex;align-items:baseline;gap:4px 9px;flex-wrap:wrap;min-inline-size:0}
-    .mwb .mwb-fleet{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:8px;list-style:none;padding:0}
-    .mwb .mwb-fleet-card{display:grid;gap:5px;padding:9px 11px;border:1px solid var(--wb-line);border-radius:6px;background:var(--wb-surface);min-inline-size:0;cursor:pointer}
-    @media (hover:hover){.mwb .mwb-fleet-card:not([data-selected=true]):hover{background:var(--wb-hover)}}
-    .mwb .mwb-fleet-card[data-selected=true]{background:color-mix(in srgb,var(--wb-blue) 10%,var(--wb-surface));box-shadow:inset 3px 0 var(--wb-blue)}
-    .mwb .mwb-fleet-top{display:flex;align-items:baseline;justify-content:space-between;gap:4px 9px;min-inline-size:0}
-    .mwb .mwb-fleet-open{display:block;border:0;background:transparent;padding:0;color:var(--wb-ink);font-weight:645;text-align:start;cursor:pointer;max-inline-size:100%;overflow-wrap:anywhere;min-block-size:30px}
-    .mwb .mwb-fleet-meta{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;min-inline-size:0}
-    .mwb .mwb-card-error{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--wb-bad)}
-    .mwb .mwb-chips{display:flex;flex-wrap:wrap;gap:4px;min-inline-size:0}
-    .mwb .mwb-chip{display:inline-flex;align-items:center;border:1px solid color-mix(in srgb,var(--cat) 38%,var(--wb-surface));border-radius:6px;padding:1px 7px;background:color-mix(in srgb,var(--cat) 14%,var(--wb-surface));font-size:12px;min-block-size:22px;cursor:pointer;color:var(--wb-ink)}
-    .mwb .mwb-chip[aria-pressed=true]{border-color:var(--cat);background:color-mix(in srgb,var(--cat) 26%,var(--wb-surface));font-weight:640}
-    .mwb .mwb-statusbar{display:flex;align-items:center;flex-wrap:wrap;gap:2px 14px;min-block-size:30px;margin-block-start:10px;padding-block:5px 0;border-block-start:1px solid var(--wb-line);font-size:12px;color:var(--wb-sub);min-inline-size:0}
+    .mwb .mwb-chips{display:flex;flex-wrap:wrap;gap:5px;min-inline-size:0}
+    .mwb .mwb-chip{display:inline-flex;align-items:center;border:1px solid color-mix(in srgb,var(--cat) 34%,transparent);border-radius:999px;padding:1px 9px;background:color-mix(in srgb,var(--cat) 12%,var(--wb-surface));font-size:12px;min-block-size:22px;cursor:pointer;color:var(--wb-ink)}
+    .mwb .mwb-chip[aria-pressed=true]{border-color:var(--cat);background:color-mix(in srgb,var(--cat) 24%,var(--wb-surface));font-weight:640}
+    .mwb .mwb-statusbar{display:flex;align-items:center;flex-wrap:wrap;gap:2px 14px;min-block-size:32px;margin-block-start:14px;padding-block:8px 0;border-block-start:1px solid var(--wb-line-soft);font-size:12px;color:var(--wb-sub);min-inline-size:0}
     .mwb .mwb-status-item{display:inline-flex;align-items:center;gap:5px;min-inline-size:0}
     .mwb .mwb-status-path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-inline-size:40cqi;flex:0 1 auto}
-    .mwb .mwb-playground{margin-block:7px 2px;padding:8px 9px;border:1px solid var(--wb-line);border-radius:6px;display:grid;gap:6px;min-inline-size:0}
-    .mwb .mwb-play-fields{display:grid;gap:6px;min-inline-size:0}
-    .mwb .mwb-play-result{display:grid;gap:5px;min-inline-size:0}
+    .mwb .mwb-playground{margin-block:8px 2px;padding:10px 12px;border:1px solid var(--wb-line-soft);border-radius:10px;background:var(--wb-surface-2);display:grid;gap:8px;min-inline-size:0}
+    .mwb .mwb-play-fields{display:grid;gap:8px;min-inline-size:0}
+    .mwb .mwb-play-result{display:grid;gap:6px;min-inline-size:0}
     .mwb .mwb-play-meta{display:flex;align-items:baseline;gap:4px 9px;flex-wrap:wrap;min-inline-size:0}
-    .mwb .mwb-play-result pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:12px;border-block-start:1px solid var(--wb-line);padding-block-start:6px}
-    .mwb .mwb-test-line{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;padding:7px 0;border-block-start:1px solid var(--wb-line);margin-block-start:8px;min-inline-size:0}
-    .mwb .mwb-io{display:grid;gap:8px;margin-block:9px 10px;padding:9px 10px;border:1px solid var(--wb-line);border-radius:6px;min-inline-size:0}
+    .mwb .mwb-play-result pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:12px;border-block-start:1px solid var(--wb-line-soft);padding-block-start:8px}
+    .mwb .mwb-test-line{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;padding:8px 0;border-block-start:1px solid var(--wb-line-soft);margin-block-start:8px;min-inline-size:0}
+    .mwb .mwb-io{display:grid;gap:10px;margin-block:0;padding:0;border:0;min-inline-size:0}
     .mwb .mwb-io-row{display:flex;align-items:center;justify-content:flex-end;gap:6px 10px;flex-wrap:wrap;min-inline-size:0}
     .mwb .mwb-io-result{display:flex;align-items:baseline;gap:4px 9px;flex-wrap:wrap;min-inline-size:0}
-    .mwb .mwb-io textarea{inline-size:100%;max-inline-size:100%;min-block-size:64px;padding:5px 8px;border:1px solid var(--wb-line);border-radius:6px;background:var(--wb-surface);font-weight:400;resize:vertical}
+    .mwb .mwb-io textarea{inline-size:100%;max-inline-size:100%;min-block-size:64px;padding:6px 10px;border:1px solid var(--wb-line-soft);border-radius:8px;background:var(--wb-surface);font-weight:400;resize:vertical}
     .mwb .mwb-io-modes{display:flex;gap:4px 14px;flex-wrap:wrap}
-    .mwb .mwb-templates{display:grid;gap:7px;margin-block:0 12px;padding:9px 10px;border:1px solid var(--wb-line);border-radius:9px;background:var(--wb-surface);min-inline-size:0}
+    .mwb .mwb-templates{display:grid;gap:8px;margin-block:0;padding:0;border:0;min-inline-size:0}
     .mwb .mwb-template-list{list-style:none;padding:0;display:grid;gap:8px}
-    .mwb .mwb-template-list>li{display:grid;gap:2px;min-inline-size:0}
+    .mwb .mwb-template-list>li{display:grid;gap:2px;border:1px solid var(--wb-line-soft);border-radius:10px;padding:10px 12px;min-inline-size:0}
     .mwb .mwb-tpl-label{font-weight:640}
-    .mwb .mwb-health{gap:9px}
+    .mwb .mwb-health{gap:10px}
     .mwb .mwb-health-head{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap;min-inline-size:0}
     .mwb .mwb-health-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
     .mwb .mwb-health-log{list-style:none;padding:0;display:grid;gap:6px}
     .mwb .mwb-health-log>li{display:flex;align-items:baseline;gap:4px 9px;flex-wrap:wrap;min-inline-size:0}
     .mwb .mwb-health-log .mwb-dot{flex:none;inline-size:7px;block-size:7px;align-self:center}
     .mwb .mwb-health-servers{list-style:none;padding:0;display:flex;gap:4px 14px;flex-wrap:wrap}
-    .mwb .mwb-tag-editor{display:grid;gap:6px;padding-block-start:9px;border-block-start:1px solid var(--wb-line);margin-block-start:12px;min-inline-size:0}
-    .mwb .mwb-row-clone{opacity:0}
-    .mwb .mwb-table tbody tr:hover .mwb-row-clone,.mwb .mwb-table tbody tr:focus-within .mwb-row-clone{opacity:1}
-    @media (hover:none){.mwb .mwb-row-clone{opacity:1}}
-    .mwb .mwb-fleet-tools{display:inline-flex;align-items:center;gap:4px;min-inline-size:0;flex:none;white-space:nowrap}
-    .mwb .mwb-fleet-tools .mwb-button{white-space:nowrap}
-    @container mwb (max-width:31rem){.mwb .mwb-health-settings{grid-template-columns:minmax(0,1fr)}}
-    .mwb .mwb-detail{border:1px solid var(--wb-line);border-radius:9px;background:var(--wb-surface)}
-    .mwb .mwb-pane-head{padding:12px 14px}
+    .mwb .mwb-tag-editor{display:grid;gap:8px;padding-block-start:10px;border-block-start:1px solid var(--wb-line-soft);margin-block-start:12px;min-inline-size:0}
+    .mwb .mwb-bulk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:9px 12px;border:1px dashed color-mix(in srgb,var(--wb-blue) 45%,var(--wb-line));border-radius:10px;background:color-mix(in srgb,var(--wb-blue) 5%,var(--wb-surface));margin-block-end:8px}
+    .mwb .mwb-detail{border:1px solid var(--wb-line-soft);border-radius:12px;background:var(--wb-surface);min-block-size:100%}
+    .mwb .mwb-pane-head{padding:14px 16px 10px}
     .mwb .mwb-pane-head>div:first-child{min-inline-size:0}
-    .mwb .mwb-pane-body{padding:13px 14px 16px;min-inline-size:0}
-    .mwb .mwb-lineup{display:flex;gap:4px 9px;align-items:baseline;flex-wrap:wrap;margin-block-start:4px}
-    .mwb .mwb-tabs{display:flex;flex-wrap:wrap;gap:0 1px;padding-inline:8px;border-block:1px solid var(--wb-line)}
-    .mwb .mwb-tab{min-block-size:35px;padding:5px 9px;border:0;border-block-end:2px solid transparent;background:transparent;color:var(--wb-sub);cursor:pointer;text-align:start;font-weight:560}
+    .mwb .mwb-pane-body{padding:14px 16px 18px;min-inline-size:0}
+    .mwb .mwb-lineup{display:flex;gap:6px 10px;align-items:center;flex-wrap:wrap;margin-block-start:6px}
+    .mwb .mwb-tabs{display:flex;flex-wrap:wrap;gap:0 2px;padding-inline:10px;border-block:1px solid var(--wb-line-soft);background:var(--wb-surface-2)}
+    .mwb .mwb-tab{min-block-size:36px;padding:6px 10px;border:0;border-block-end:2px solid transparent;background:transparent;color:var(--wb-sub);cursor:pointer;text-align:start;font-weight:560;transition:color 140ms ease,background-color 140ms ease}
     .mwb .mwb-tab[aria-selected=true]{color:var(--wb-ink);border-block-end-color:var(--wb-blue);font-weight:660}
     .mwb .mwb-tab:focus-visible{outline-offset:-2px}
     .mwb .mwb-data,.mwb .mwb-meta-line{margin-block:10px;min-inline-size:0}
-    .mwb .mwb-data>div{display:grid;grid-template-columns:minmax(6rem, .44fr) minmax(0,1fr);padding:6px 0;gap:3px 10px;border-block-end:1px solid var(--wb-line);min-inline-size:0}
+    .mwb .mwb-data>div{display:grid;grid-template-columns:minmax(6rem, .44fr) minmax(0,1fr);padding:7px 0;gap:3px 10px;border-block-end:1px solid var(--wb-line-soft);min-inline-size:0}
     .mwb .mwb-data dt,.mwb .mwb-meta-line dt{color:var(--wb-sub);font-size:13px}
     .mwb .mwb-data dd{min-inline-size:0;font-weight:620;font-variant-numeric:tabular-nums}
     .mwb .mwb-meta-line{display:flex;gap:5px 16px;flex-wrap:wrap}
     .mwb .mwb-meta-line>div{display:flex;gap:4px 6px;align-items:baseline;flex-wrap:wrap}
     .mwb .mwb-meta-line dd{font-weight:640}
-    .mwb .mwb-tool-list{list-style:none;padding:0;margin-block-start:9px;border-block-start:1px solid var(--wb-line)}
-    .mwb .mwb-tool-list>li{border-block-end:1px solid var(--wb-line);min-inline-size:0;padding:7px 0}
+    .mwb .mwb-tool-list{list-style:none;padding:0;margin-block-start:10px;border-block-start:1px solid var(--wb-line-soft)}
+    .mwb .mwb-tool-list>li{border-block-end:1px solid var(--wb-line-soft);min-inline-size:0;padding:9px 0}
     .mwb .mwb-history{list-style:none;padding:0;margin-block-start:9px;min-inline-size:0}
     .mwb .mwb-history>li{position:relative;min-inline-size:0;padding:8px 0 8px 17px}
-    .mwb .mwb-history>li::before{content:'';position:absolute;inset-inline-start:5px;inset-block:0;inline-size:2px;background:var(--wb-line)}
+    .mwb .mwb-history>li::before{content:'';position:absolute;inset-inline-start:5px;inset-block:0;inline-size:2px;background:var(--wb-line-soft)}
     .mwb .mwb-history>li:last-child::before{inset-block-end:auto;block-size:16px}
     .mwb .mwb-history>li::after{content:'';position:absolute;inset-inline-start:2px;inset-block-start:12px;inline-size:8px;block-size:8px;border-radius:100%;background:var(--wb-idle)}
     .mwb .mwb-history>li[data-tone=online]::after{background:var(--wb-good)}
     .mwb .mwb-history>li[data-tone=fault]::after{background:var(--wb-bad-mark)}
-    .mwb .mwb-tool-main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:3px 8px}
+    .mwb .mwb-tool-main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 8px}
     .mwb .mwb-tool-name{font-size:13px;font-weight:620}
     .mwb .mwb-tool-notes{margin-block-start:3px}
-    .mwb .mwb-tool-controls{display:flex;flex-wrap:wrap;gap:4px 9px;align-items:center;margin-block-start:4px}
-    .mwb .mwb-switch{inline-size:auto;display:inline-flex;align-items:center;gap:6px;min-block-size:32px;border:0;border-radius:6px;padding:3px 5px;background:transparent;font-size:12px;cursor:pointer;text-align:start}
-    .mwb .mwb-track{display:flex;align-items:center;flex:none;inline-size:29px;block-size:16px;border:1px solid var(--wb-line);border-radius:100vw;padding:2px;background:var(--wb-hover)}
+    .mwb .mwb-tool-controls{display:flex;flex-wrap:wrap;gap:4px 9px;align-items:center;margin-block-start:5px}
+    .mwb .mwb-switch{inline-size:auto;display:inline-flex;align-items:center;gap:6px;min-block-size:32px;border:0;border-radius:8px;padding:3px 6px;background:transparent;font-size:12px;cursor:pointer;text-align:start}
+    .mwb .mwb-track{display:flex;align-items:center;flex:none;inline-size:29px;block-size:16px;border:1px solid var(--wb-line-soft);border-radius:100vw;padding:2px;background:var(--wb-hover)}
     .mwb .mwb-track::before{content:'';inline-size:10px;block-size:10px;border-radius:100%;background:var(--wb-sub)}
     .mwb .mwb-switch[aria-checked=true] .mwb-track{justify-content:flex-end;border-color:var(--wb-blue);background:var(--wb-blue)}
     .mwb .mwb-switch[aria-checked=true] .mwb-track::before{background:var(--wb-on-blue)}
-    .mwb .mwb-schema,.mwb .mwb-confirm{margin-block:7px 2px;padding:8px 9px;border:1px solid var(--wb-line);border-radius:6px;display:grid;gap:5px;min-inline-size:0}
+    .mwb .mwb-schema,.mwb .mwb-confirm{margin-block:8px 2px;padding:10px 12px;border:1px solid var(--wb-line-soft);border-radius:10px;background:var(--wb-surface-2);display:grid;gap:6px;min-inline-size:0}
     .mwb .mwb-confirm{border-inline-start:3px solid var(--wb-warn)}
     .mwb .mwb-schema pre,.mwb .mwb-config-data pre{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:12px}
-    .mwb .mwb-schema pre{border-block-start:1px solid var(--wb-line);padding-block-start:6px}
+    .mwb .mwb-schema pre{border-block-start:1px solid var(--wb-line-soft);padding-block-start:8px}
     .mwb .mwb-history-head{display:flex;align-items:baseline;gap:4px 9px;flex-wrap:wrap}
     .mwb .mwb-history-head strong{min-inline-size:0}
     .mwb .mwb-cred-summary{display:flex;gap:4px 9px;flex-wrap:wrap;list-style:none;padding:0}
     .mwb .mwb-cred-summary>li{min-inline-size:0;overflow-wrap:anywhere}
     .mwb .mwb-cred-summary code{font-size:12px}
-    .mwb .mwb-danger-zone{padding-block-start:9px;border-block-start:1px solid var(--wb-line);margin-block-start:12px}
-    .mwb .mwb-form{display:grid;gap:10px;margin-block-start:8px;min-inline-size:0}
-    .mwb .mwb-form fieldset{padding:8px 0 0;margin:0;border:0;border-block-start:1px solid var(--wb-line);min-inline-size:0}
+    .mwb .mwb-danger-zone{padding-block-start:10px;border-block-start:1px solid var(--wb-line-soft);margin-block-start:12px}
+    .mwb .mwb-form{display:grid;gap:12px;margin-block-start:8px;min-inline-size:0}
+    .mwb .mwb-form fieldset{padding:10px 0 0;margin:0;border:0;border-block-start:1px solid var(--wb-line-soft);min-inline-size:0}
     .mwb .mwb-form legend{padding-inline-end:8px;font-weight:650}
     .mwb .mwb-fields,.mwb .mwb-pair-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;align-items:start}
     .mwb .mwb-wide{grid-column:1/-1}
     .mwb .mwb-check-field{display:flex;align-items:center;min-block-size:32px;gap:7px}
     .mwb .mwb-check-field input{flex:none;inline-size:16px;block-size:16px;accent-color:var(--wb-blue);margin:0}
     .mwb .mwb-pairs{list-style:none;padding:0;margin-block:5px 8px}
-    .mwb .mwb-pair-row{padding:7px 0;border-block-end:1px solid var(--wb-line)}
+    .mwb .mwb-pair-row{padding:7px 0;border-block-end:1px solid var(--wb-line-soft)}
     .mwb .mwb-pair-state{font-size:13px;min-inline-size:0}
-    .mwb .mwb-form-actions{margin-block-start:2px;padding-block-start:8px;border-block-start:1px solid var(--wb-line)}
+    .mwb .mwb-form-actions{margin-block-start:2px;padding-block-start:10px;border-block-start:1px solid var(--wb-line-soft)}
+    .mwb .mwb-panel{display:grid;gap:10px}
+    .mwb .mwb-res-list,.mwb .mwb-reg-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+    .mwb .mwb-res-list>li,.mwb .mwb-reg-list>li{border:1px solid var(--wb-line-soft);border-radius:10px;padding:8px 10px;background:var(--wb-surface-2);display:grid;gap:4px;min-inline-size:0}
+    .mwb .mwb-res-row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;inline-size:100%;text-align:start;background:none;border:0;padding:4px 2px;border-radius:7px;cursor:pointer;color:inherit;font:inherit}
+    @media (hover:hover){.mwb .mwb-res-row:hover{background:var(--wb-hover)}}
+    .mwb .mwb-res-preview{border:1px solid var(--wb-line-soft);border-radius:9px;padding:10px 12px;margin-block-start:4px;background:var(--wb-surface);display:grid;gap:8px}
+    .mwb .mwb-res-preview fieldset{border:1px solid var(--wb-line-soft);border-radius:8px;padding:8px 10px;display:grid;gap:6px}
+    .mwb .mwb-res-preview pre{margin:0;white-space:pre-wrap;word-break:break-word;max-block-size:22rem;overflow-y:auto;font-size:12px}
+    .mwb .mwb-res-image{max-inline-size:100%;block-size:auto;border-radius:8px}
+    .mwb .mwb-prompt-message{display:grid;gap:3px;border-inline-start:2px solid var(--wb-line-soft);padding-inline-start:10px}
+    .mwb .mwb-log-console{list-style:none;margin:6px 0 0;padding:10px 12px;background:var(--wb-surface-2);border:1px solid var(--wb-line-soft);border-radius:10px;max-block-size:26rem;overflow-y:auto;display:grid;gap:4px;font-size:12px}
+    .mwb .mwb-log-console li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+    .mwb .mwb-log-console li[data-tone=fault]{color:var(--dsw-alias-danger-fg,#c44)}
+    .mwb .mwb-log-console li[data-tone=warn]{color:var(--dsw-alias-warning-fg,#c92)}
+    .mwb .mwb-log-data{word-break:break-all;white-space:pre-wrap;flex:1 1 auto}
+    .mwb .mwb-chart{display:flex;align-items:flex-end;justify-content:flex-start;gap:6px;block-size:7.5rem;padding:8px 6px 20px;border-block-end:1px solid var(--wb-line-soft)}
+    .mwb .mwb-chart-col{flex:1 1 0;max-inline-size:2.6rem;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;block-size:100%;position:relative;min-inline-size:0}
+    .mwb .mwb-chart-bar{display:block;inline-size:100%;border-radius:3px 3px 0 0;background:var(--wb-blue)}
+    .mwb .mwb-chart-fail{background:var(--wb-bad-mark);margin-block-start:1px}
+    .mwb .mwb-chart-day{position:absolute;inset-block-end:-16px;inset-inline:0;text-align:center;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mwb .mwb-stats-card ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}
+    .mwb .mwb-stats-card li{display:flex;justify-content:space-between;gap:8px;font-size:12px;min-inline-size:0}
+    .mwb .mwb-stats-card li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mwb .mwb-reg-main{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;min-inline-size:0}
+    .mwb .mwb-reg-main strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-inline-size:100%}
+    .mwb .mwb-overlay{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end;background:color-mix(in srgb,var(--wb-ink) 28%,transparent);animation:mwb-fade 160ms ease-out}
+    .mwb .mwb-drawer{display:grid;grid-template-rows:auto minmax(0,1fr);inline-size:min(30rem,94vw);block-size:100%;background:var(--wb-surface);border-inline-start:1px solid var(--wb-line-soft);box-shadow:-12px 0 32px color-mix(in srgb,var(--wb-ink) 14%,transparent);animation:mwb-slide 220ms ease-out}
+    .mwb .mwb-drawer:focus-visible{outline-offset:-2px}
+    .mwb .mwb-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 10px 12px 16px;border-block-end:1px solid var(--wb-line-soft)}
+    .mwb .mwb-drawer-body{padding:16px;overflow-y:auto;display:grid;gap:12px;align-content:start;min-inline-size:0}
+    @keyframes mwb-fade{from{opacity:0}}
+    @keyframes mwb-slide{from{transform:translateX(24px);opacity:0}}
     @container mwb (min-width:66rem){
-     .mwb .mwb-grid[data-open=true]{grid-template-columns:minmax(0,1.16fr) minmax(0,1fr);gap:16px}
-     .mwb .mwb-grid[data-editing=true]{grid-template-columns:minmax(0,.92fr) minmax(0,1fr)}
-     .mwb .mwb-grid[data-dash=true]{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:16px}
+     .mwb .mwb-grid[data-open=true]{grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:20px}
+     .mwb .mwb-grid[data-editing=true]{grid-template-columns:minmax(0,.8fr) minmax(0,1fr)}
+     .mwb .mwb-grid[data-dash=true]{grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:20px}
+    }
+    @container mwb (max-width:66rem){
+     .mwb .mwb-bento{grid-template-columns:repeat(2,minmax(0,1fr))}
+     .mwb .mwb-stats-card{grid-column:1/-1}
+     .mwb .mwb-health{grid-column:span 1}
     }
     @container mwb (max-width:48rem){
      .mwb .mwb-shell[data-pane=directory] .mwb-detail,.mwb .mwb-shell[data-pane=detail] :is(.mwb-directory,.mwb-dashboard,.mwb-distribution,.mwb-header-add){display:none}
      .mwb .mwb-shell[data-pane=directory] .mwb-dashboard{order:-1}
+     .mwb .mwb-shell[data-pane=directory] .mwb-bento{display:none}
      .mwb[data-scroll=y] .mwb-grid{display:flex;flex-direction:column;overflow-y:auto}
      .mwb[data-scroll=y] .mwb-grid>.mwb-directory,.mwb[data-scroll=y] .mwb-grid>.mwb-detail,.mwb[data-scroll=y] .mwb-grid>.mwb-dashboard{flex:none;overflow:visible;min-block-size:0}
      .mwb .mwb-grid{gap:0}
-     .mwb .mwb-table,.mwb .mwb-table tbody{display:block}
-     .mwb .mwb-table thead{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-     .mwb .mwb-table tbody tr{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 8px;padding:8px 7px}
-     .mwb .mwb-table tbody tr:first-child{border-block-start:0}
-     .mwb .mwb-table :where(th,td){padding:3px 2px;min-inline-size:0}
-     .mwb .mwb-table tbody tr[data-selected=true] td:first-child{box-shadow:none}
-     .mwb .mwb-table tbody tr[data-selected=true]{box-shadow:inset 3px 0 var(--wb-blue)}
-     .mwb .mwb-col-label{display:block;margin-block-end:2px}
-     .mwb .mwb-row-open{min-block-size:34px}
-     .mwb .mwb-table tbody tr>td:nth-child(5){grid-column:1/-1}
+     .mwb .mwb-distribution{display:flex}
+     .mwb .mwb-segment{flex:1 1 0%;min-inline-size:0}
+     .mwb .mwb-list-tools{grid-template-columns:minmax(0,1fr) auto auto}
     }
     @container mwb (max-width:31rem){
      .mwb .mwb-fields,.mwb .mwb-pair-row{grid-template-columns:minmax(0,1fr)}
      .mwb .mwb-detail{border-inline:0;border-radius:0}
-     .mwb .mwb-pane-head,.mwb .mwb-pane-body{padding-inline:3px}
+     .mwb .mwb-pane-head,.mwb .mwb-pane-body{padding-inline:4px}
      .mwb .mwb-compare-tools>:not(:first-child){flex:1 1 8rem}
      .mwb .mwb-data>div{grid-template-columns:minmax(0,1fr);gap:2px}
      .mwb .mwb-button{min-block-size:37px}
+     .mwb .mwb-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+     .mwb .mwb-brick:nth-child(3n+1){border-inline-start:1px solid var(--wb-line-soft)}
+     .mwb .mwb-brick:nth-child(2n+1){border-inline-start:0}
+     .mwb .mwb-brick:nth-child(-n+3){border-block-start:1px solid var(--wb-line-soft)}
+     .mwb .mwb-brick:nth-child(-n+2){border-block-start:0}
+     .mwb .mwb-bento{grid-template-columns:minmax(0,1fr)}
+     .mwb .mwb-server-meta{padding-inline-end:0}
+     .mwb .mwb-server-actions{position:static;margin-block-start:4px}
     }
     @supports not (container-type:inline-size){
-     @media (min-width:66rem){.mwb .mwb-grid[data-open=true]{grid-template-columns:minmax(0,1.16fr) minmax(0,1fr)}.mwb .mwb-grid[data-dash=true]{grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr)}}
+     @media (min-width:66rem){.mwb .mwb-grid[data-open=true]{grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr)}.mwb .mwb-grid[data-dash=true]{grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr)}}
      @media (max-width:48rem){
       .mwb .mwb-shell[data-pane=directory] .mwb-detail,.mwb .mwb-shell[data-pane=detail] :is(.mwb-directory,.mwb-dashboard,.mwb-distribution,.mwb-header-add){display:none}
       .mwb .mwb-shell[data-pane=directory] .mwb-dashboard{order:-1}
-      .mwb .mwb-table,.mwb .mwb-table tbody{display:block}.mwb .mwb-table thead{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-      .mwb .mwb-table tbody tr{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 8px;padding:8px 7px}.mwb .mwb-table :where(th,td){padding:3px 2px}.mwb .mwb-col-label{display:block}
-      .mwb .mwb-table tbody tr>td:nth-child(5){grid-column:1/-1}
+      .mwb .mwb-shell[data-pane=directory] .mwb-bento{display:none}
+      .mwb .mwb-distribution{display:flex}.mwb .mwb-segment{flex:1 1 0%;min-inline-size:0}
      }
      @media (max-width:31rem){.mwb .mwb-fields,.mwb .mwb-pair-row,.mwb .mwb-data>div{grid-template-columns:minmax(0,1fr)}}
-     .mwb .mwb-panel{display:grid;gap:8px}
-     .mwb .mwb-res-list,.mwb .mwb-reg-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-     .mwb .mwb-res-row{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;inline-size:100%;text-align:start;background:none;border:0;padding:6px 7px;border-radius:7px;cursor:pointer;color:inherit;font:inherit}
-     .mwb .mwb-res-row:hover{background:color-mix(in oklab, currentColor 8%, transparent)}
-     .mwb .mwb-res-preview{border:1px solid color-mix(in oklab, currentColor 22%, transparent);border-radius:7px;padding:8px;margin-block-start:4px;display:grid;gap:6px}
-     .mwb .mwb-res-preview fieldset{border:1px solid color-mix(in oklab, currentColor 18%, transparent);border-radius:7px;padding:8px;display:grid;gap:6px}
-     .mwb .mwb-res-preview pre{margin:0;white-space:pre-wrap;word-break:break-word;max-block-size:22rem;overflow-y:auto;font-size:12px}
-     .mwb .mwb-res-image{max-inline-size:100%;block-size:auto;border-radius:6px}
-     .mwb .mwb-prompt-message{display:grid;gap:3px;border-inline-start:2px solid color-mix(in oklab, currentColor 18%, transparent);padding-inline-start:8px}
-     .mwb .mwb-log-console{list-style:none;margin:6px 0 0;padding:8px;background:color-mix(in oklab, currentColor 6%, transparent);border-radius:7px;max-block-size:26rem;overflow-y:auto;display:grid;gap:3px;font-size:12px}
-     .mwb .mwb-log-console li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
-     .mwb .mwb-log-console li[data-tone=fault]{color:var(--dsw-alias-danger-fg,#c44)}
-     .mwb .mwb-log-console li[data-tone=warn]{color:var(--dsw-alias-warning-fg,#c92)}
-     .mwb .mwb-log-data{word-break:break-all;white-space:pre-wrap;flex:1 1 auto}
-     .mwb .mwb-chart{display:flex;align-items:flex-end;gap:3px;block-size:5.5rem;padding-block-end:14px}
-     .mwb .mwb-chart-col{flex:1 1 0;display:flex;flex-direction:column;justify-content:flex-end;gap:1px;block-size:100%;position:relative;min-inline-size:0}
-     .mwb .mwb-chart-bar{display:block;inline-size:100%;border-radius:2px 2px 0 0;background:var(--wb-cat-3)}
-     .mwb .mwb-chart-fail{background:var(--wb-cat-1);margin-block-start:1px}
-     .mwb .mwb-chart-day{position:absolute;inset-block-end:-14px;inset-inline:0;text-align:center;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-     .mwb .mwb-stats-card ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:3px}
-     .mwb .mwb-stats-card li{display:flex;justify-content:space-between;gap:8px;font-size:12px;min-inline-size:0}
-     .mwb .mwb-stats-card li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-     .mwb .mwb-bulk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border:1px dashed color-mix(in oklab, currentColor 30%, transparent);border-radius:9px;margin-block-end:8px}
-     .mwb .mwb-reg-main{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;min-inline-size:0}
-     .mwb .mwb-reg-main strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-inline-size:100%}
     }`;
 
     /* src/workbench/ui.js */
@@ -626,6 +641,7 @@ window.__ModuleLoader__.load({
         errConnectionShort: '连接失败', errRefreshShort: '目录刷新失败', errCredentialShort: '凭据缺失',
         errAuthShort: '鉴权失败', errAccessShort: '访问受限', errQuotaShort: '频率或额度受限', errTimeShort: '操作超时',
         'meta.online': '在线 {n}', 'meta.fault': '有异常 {n}', 'meta.progress': '连接中 {n}', 'meta.offline': '未连接 {n}', 'meta.disabled': '已停用 {n}',
+        heartbeatNone: '还没有调用记录', heartbeatLabel: '最近 {n} 次调用：{ok} 次成功，{fail} 次失败', drawerClose: '关闭',
         updatedJustNow: '刚刚更新', updatedMin: '{n} 分钟前更新', updatedHour: '{n} 小时前更新', updatedDay: '{n} 天前更新',
         relJustNow: '刚刚', relSec: '{n} 秒前', relMin: '{n} 分钟前', relHour: '{n} 小时前', relDay: '{n} 天前',
         dashTitle: '总览', metricServers: '服务器', rankTitle: '工具调用排行', rankMore: '另有 {n} 个工具未列出',
@@ -803,6 +819,7 @@ window.__ModuleLoader__.load({
         errConnectionShort: 'Connection failed', errRefreshShort: 'Catalog refresh failed', errCredentialShort: 'Missing credential',
         errAuthShort: 'Authentication failed', errAccessShort: 'Access denied', errQuotaShort: 'Rate or quota limit', errTimeShort: 'Timed out',
         'meta.online': '{n} online', 'meta.fault': '{n} needs attention', 'meta.progress': '{n} in progress', 'meta.offline': '{n} disconnected', 'meta.disabled': '{n} disabled',
+        heartbeatNone: 'No calls recorded yet', heartbeatLabel: 'Last {n} calls: {ok} succeeded, {fail} failed', drawerClose: 'Close',
         updatedJustNow: 'Updated just now', updatedMin: 'Updated {n} min ago', updatedHour: 'Updated {n} h ago', updatedDay: 'Updated {n} d ago',
         relJustNow: 'just now', relSec: '{n}s ago', relMin: '{n}m ago', relHour: '{n}h ago', relDay: '{n}d ago',
         dashTitle: 'Overview', metricServers: 'Servers', rankTitle: 'Tool call ranking', rankMore: '{n} more tools not listed',
@@ -1349,10 +1366,11 @@ window.__ModuleLoader__.load({
       function Distribution({ t, servers, group, setGroup }) {
         const counts = { all: servers.length, online: 0, fault: 0, progress: 0, offline: 0, disabled: 0 };
         for (const server of servers) counts[groupOf(server)]++;
+        // A compact, evenly sized filter row. Width no longer encodes the counts;
+        // the numbers do, and an empty group stays readable instead of collapsing.
         return h('div', { className: 'mwb-distribution', role: 'group', 'aria-label': t('distribution') }, groups.map(item =>
           h('button', { type: 'button', className: 'mwb-segment', key: item, 'aria-pressed': group === item, 'data-group': item,
             'data-zero': counts[item] === 0 || undefined,
-            style: { flexGrow: counts[item] },
             title: t('group.' + item) + ': ' + number(t, counts[item]),
             'aria-label': t('group.' + item) + ': ' + number(t, counts[item]),
             onClick: () => setGroup(item) }, item !== 'all' && h('i', { className: 'mwb-dot', 'data-tone': item, 'aria-hidden': true }),
@@ -1369,12 +1387,15 @@ window.__ModuleLoader__.load({
         const sum = (rows, pick) => rows.reduce((total, row) => total + (pick(row) ?? 0), 0);
         const fleet = aggregate.servers ?? [];
         const bricks = [
-          ['servers', data.servers.length, 'metricServers'], ['online', tally.online, 'group.online'], ['fault', tally.fault, 'group.fault'],
-          ['tools', sum(data.servers, server => server.counts?.enabledTools), 'enabledTools'],
-          ['calls', sum(fleet, row => row.calls), 'calls'], ['failures', sum(fleet, row => row.failures), 'failures'],
+          ['servers', data.servers.length, 'metricServers', 'var(--wb-blue)'],
+          ['online', tally.online, 'group.online', 'var(--wb-good)'],
+          ['fault', tally.fault, 'group.fault', tally.fault ? 'var(--wb-bad-mark)' : 'var(--wb-idle)'],
+          ['tools', sum(data.servers, server => server.counts?.enabledTools), 'enabledTools', 'var(--wb-cat-5)'],
+          ['calls', sum(fleet, row => row.calls), 'calls', 'var(--wb-cat-6)'],
+          ['failures', sum(fleet, row => row.failures), 'failures', sum(fleet, row => row.failures) ? 'var(--wb-bad-mark)' : 'var(--wb-idle)'],
         ];
-        return h('div', { className: 'mwb-metrics' }, bricks.map(([key, value, label], index) =>
-          h('div', { className: 'mwb-brick', key, style: { '--cat': 'var(--wb-cat-' + (index % 8 + 1) + ')' } },
+        return h('div', { className: 'mwb-metrics' }, bricks.map(([key, value, label, tone]) =>
+          h('div', { className: 'mwb-brick', key, 'data-metric': key, style: { '--cat': tone } },
             h('div', { className: 'mwb-brick-value' }, h('i', { className: 'mwb-dot', 'aria-hidden': true }),
               h('strong', { className: 'mwb-num' }, number(t, value))),
             h('span', { className: 'mwb-hint' }, t(label)))));
@@ -1525,37 +1546,55 @@ window.__ModuleLoader__.load({
           error && h(Notice, { tone: 'error', alert: true }, t(error)),
           h('div', { className: 'mwb-actions' }, h(Button, { kind: 'quiet', disabled: locked || busy || text === initial, onClick: save }, t('tagsSave'))));
       }
-      function FleetCards({ t, data, selected, tags, onTag, onSelect, onClone }) {
-        return h('ul', { className: 'mwb-fleet', role: 'list' }, data.servers.map(server => {
-          const hint = server.error ? shortFault(t, server.error) : null;
-          return h('li', { key: server.id, className: 'mwb-fleet-card', 'data-selected': selected === server,
-            onClick: event => onSelect(server.id, event.currentTarget.querySelector?.('button')) },
-          h('div', { className: 'mwb-fleet-top' },
-            h('button', { type: 'button', className: 'mwb-fleet-open', onClick: event => {
-              event.stopPropagation(); onSelect(server.id, event.currentTarget);
-            } }, displayName(server)),
-            h('span', { className: 'mwb-fleet-tools' }, h(Status, { t, server }),
-              h(Button, { kind: 'quiet', 'aria-label': t('clone') + ': ' + displayName(server), onClick: event => {
-                event.stopPropagation(); onClone(server);
-              } }, t('clone')))),
-          h('div', { className: 'mwb-fleet-meta' }, h('code', { className: 'mwb-hint mwb-tech' }, transportLabel(t, server)),
-            h('span', { className: 'mwb-num', title: t('toolsRatio') }, number(t, server.counts?.enabledTools) + ' / ' + number(t, server.counts?.tools)),
-            h(Clock, { at: server.lastCheck?.at, t, rel: true })),
-          hint && h('p', { className: 'mwb-card-error', title: hint }, hint),
-          server.tags?.length > 0 && h('div', { className: 'mwb-chips' },
-            server.tags.map(tag => h(Chip, { key: tag, tag, active: tags.includes(tag), onTag }))));
-        }));
-      }
-      function Dashboard({ t, data, aggregate, health, healthBusy, onHealth, stats, selected, tags, onTag, onSelect, onClone }) {
+      // The overview is the no-selection canvas: one flat KPI strip, then a bento
+      // with the trend given the wide slot. The server list on the left already
+      // shows every server, so the canvas never repeats it as a card wall.
+      function Dashboard({ t, data, aggregate, health, healthBusy, onHealth, stats }) {
         return h('section', { className: 'mwb-dashboard', 'aria-label': t('dashTitle') },
           h(Metrics, { t, data, aggregate }),
-          h(Ranking, { t, aggregate }),
-          h(StatsCard, { t, stats }),
-          h(Conflicts, { t, aggregate }),
-          h(HealthCard, { t, health, busy: healthBusy, onConfig: onHealth }),
-          h(FleetCards, { t, data, selected, tags, onTag, onSelect, onClone }));
+          h('div', { className: 'mwb-bento' },
+            h(StatsCard, { t, stats }),
+            h(Ranking, { t, aggregate }),
+            h(HealthCard, { t, health, busy: healthBusy, onConfig: onHealth }),
+            h(Conflicts, { t, aggregate })));
       }
-      function Directory({ t, data, selected, headingRef, panelId, query, setQuery, sort, setSort, group, tags, onTag, reset, locked, editing, onSelect, onAdd, onClone, io, ioApi, ioBusy, bulk, onBulkMode, onBulkToggle, onBulkRun }) {
+      const BEATS = 12;
+      // Heartbeat: the newest persisted tool-call outcomes of one server, oldest
+      // first, right-aligned inside a fixed twelve-slot strip so every row in the
+      // list shares the same rhythm. Slots are outcome-only; nothing else is shown.
+      function Heartbeat({ t, recent }) {
+        const rows = Array.isArray(recent) ? recent.slice(-BEATS) : [];
+        const ok = rows.filter(row => row.ok === true).length;
+        const label = rows.length
+          ? t('heartbeatLabel').replace('{n}', number(t, rows.length)).replace('{ok}', number(t, ok)).replace('{fail}', number(t, rows.length - ok))
+          : t('heartbeatNone');
+        const lead = BEATS - rows.length;
+        return h('span', { className: 'mwb-heartbeat', role: 'img', 'aria-label': label, title: label },
+          Array.from({ length: BEATS }, (_, index) => {
+            const row = index >= lead ? rows[index - lead] : null;
+            return h('i', { key: index, className: 'mwb-beat', 'data-tone': !row ? 'none' : row.ok === true ? 'ok' : 'fault', 'aria-hidden': true });
+          }));
+      }
+      // Secondary flows (registry, templates, import/export) open in a right-hand
+      // drawer so the canvas keeps its place instead of being pushed down.
+      function Drawer({ t, title, onClose, children }) {
+        const titleId = useId(), panel = useRef(null);
+        useEffect(() => {
+          if (typeof document === 'undefined') return undefined;
+          const previous = document.activeElement;
+          const node = panel.current;
+          (node?.querySelector?.('input,select,textarea') ?? node)?.focus?.();
+          return () => { if (previous && previous.isConnected) previous.focus?.(); };
+        }, []);
+        return h('div', { className: 'mwb-overlay', onMouseDown: event => { if (event.target === event.currentTarget) onClose(); } },
+          h('section', { className: 'mwb-drawer', role: 'dialog', 'aria-modal': true, 'aria-labelledby': titleId, ref: panel, tabIndex: -1,
+            onKeyDown: event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } } },
+            h('div', { className: 'mwb-drawer-head' },
+              h('h2', { id: titleId, className: 'mwb-heading' }, title),
+              h(Button, { kind: 'quiet', onClick: onClose }, t('drawerClose'))),
+            h('div', { className: 'mwb-drawer-body' }, children)));
+      }
+      function Directory({ t, data, selected, headingRef, panelId, query, setQuery, sort, setSort, group, tags, onTag, reset, locked, editing, onSelect, onAdd, onClone, beats, bulk, onBulkMode, onBulkToggle, onBulkRun }) {
         const id = useId();
         const lang = localeOf(t), folded = query.trim().toLocaleLowerCase(lang);
         const compareName = (a, b) => displayName(a).localeCompare(displayName(b), lang, { numeric: true, sensitivity: 'base' }) || a.id.localeCompare(b.id);
@@ -1566,62 +1605,58 @@ window.__ModuleLoader__.load({
           && (!folded || [displayName(server), server.id, server.transport, transportLabel(t, server)].some(value => value.toLocaleLowerCase(lang).includes(folded))));
         const score = (server, key) => key === 'attention' ? attentionRank[groupOf(server)] : key === 'checked' ? -(server.lastCheck?.at ?? -1) : -(server.counts?.enabledTools ?? -1);
         servers.sort((a, b) => (sort === 'name' ? 0 : score(a, sort) - score(b, sort)) || compareName(a, b));
-        const cols = ['serverColumn', 'filter', 'availableTools', 'lastCheck', 'tags'];
-        const sortedCol = { name: 0, attention: 1, tools: 2, checked: 3 }[sort];
-        const sortValue = sort === 'attention' ? 'other' : sort === 'name' ? 'ascending' : 'descending';
-        function cell(index, content) {
-          return h('td', { role: 'cell' }, index > 0 && h('span', { className: 'mwb-col-label mwb-hint', 'aria-hidden': true }, t(cols[index])), content);
-        }
+        // The list is the navigation: one row per server, a status pill, the call
+        // heartbeat and the tool ratio on a single line, the fault reason below.
         return h('section', { className: 'mwb-directory', 'aria-labelledby': id },
           h('div', { className: 'mwb-section-head' }, h('h2', { className: 'mwb-subhead', id, ref: headingRef, tabIndex: -1 }, t('directory')),
             h('span', { className: 'mwb-hint mwb-num', role: 'status' }, t('results') + ': ' + number(t, servers.length) + ' / ' + number(t, data.servers.length))),
-          h('div', { className: 'mwb-compare-tools' },
+          h('div', { className: 'mwb-list-tools' },
             h(Field, { label: t('search') }, h('input', { type: 'search', value: query, maxLength: 160, placeholder: t('searchHint'), onChange: event => setQuery(event.target.value) })),
             h(Field, { label: t('sort') }, h('select', { value: sort, onChange: event => setSort(event.target.value) },
               sortKeys.map(item => h('option', { key: item, value: item }, t('sort.' + item))))),
-            h(Button, { kind: 'quiet', disabled: locked, 'aria-pressed': bulk.mode, onClick: onBulkMode }, t(bulk.mode ? 'bulkExit' : 'bulkSelect')),
-            h(Button, { kind: 'quiet', 'aria-expanded': !!io, disabled: locked, onClick: ioApi.toggle }, t('io')),
-          ),
+            h(Button, { kind: 'quiet', disabled: locked, 'aria-pressed': bulk.mode, onClick: onBulkMode }, t(bulk.mode ? 'bulkExit' : 'bulkSelect'))),
           bulk.mode && h('div', { className: 'mwb-bulk-bar' },
             h('span', { className: 'mwb-hint mwb-num', role: 'status' }, number(t, bulk.ids.length) + ' / ' + number(t, data.servers.length)),
             h(Button, { kind: 'primary', disabled: !bulk.ids.length || bulk.busy != null || locked, onClick: () => onBulkRun('bulkEnable') }, t('bulkEnable')),
             h(Button, { disabled: !bulk.ids.length || bulk.busy != null || locked, onClick: () => onBulkRun('bulkDisable') }, t('bulkDisable')),
             h(Button, { disabled: !bulk.ids.length || bulk.busy != null || locked, onClick: () => onBulkRun('bulkConnect') }, t('bulkConnect')),
             bulk.busy && h('span', { className: 'mwb-hint' }, t('bulkBusy'))),
-          io && h(IoPanel, { t, io, busy: ioBusy, ...ioApi }),
           editing && h('p', { className: 'mwb-hint' }, t('draftOpen')),
           !editing && selected && !servers.includes(selected) && h('p', { className: 'mwb-hint' }, t('outOfFilter')),
-          servers.length > 0 ? h('table', { className: 'mwb-table', role: 'table', 'aria-labelledby': id },
-            h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, cols.map((col, index) => h('th', {
-              key: col, scope: 'col', role: 'columnheader', 'aria-sort': index === sortedCol ? sortValue : undefined,
-            }, t(col))))),
-            h('tbody', { role: 'rowgroup' }, servers.map(server => {
-              const hint = server.error ? shortFault(t, server.error) : null;
-              const check = server.lastCheck;
-              const row = { 'data-selected': selected === server, 'data-locked': locked, role: 'row', key: server.id };
-              if (!locked) row.onClick = event => onSelect(server.id, event.currentTarget.querySelector?.('button'));
-              return h('tr', row,
-                cell(0, h(React.Fragment, null,
-                  bulk.mode && h('input', { type: 'checkbox', checked: bulk.ids.includes(server.id),
-                    disabled: bulk.busy != null || locked, 'aria-label': t('bulkColumn') + ': ' + displayName(server),
-                    onClick: event => event.stopPropagation(),
-                    onChange: () => onBulkToggle(server.id) }),
-                  h('button', { type: 'button', className: 'mwb-row-open', 'aria-controls': selected === server ? panelId : undefined,
-                    'aria-current': selected === server ? 'true' : undefined, disabled: locked, onClick: event => {
+          servers.length > 0 ? h('ul', { className: 'mwb-server-list', role: 'list', 'aria-labelledby': id }, servers.map(server => {
+            const hint = server.error ? shortFault(t, server.error) : null;
+            const check = server.lastCheck;
+            const current = selected === server;
+            const row = { key: server.id, className: 'mwb-server', role: 'listitem', 'data-selected': current, 'data-locked': locked };
+            if (!locked) row.onClick = event => onSelect(server.id, event.currentTarget.querySelector?.('button'));
+            return h('li', row,
+              bulk.mode && h('input', { type: 'checkbox', checked: bulk.ids.includes(server.id),
+                disabled: bulk.busy != null || locked, 'aria-label': t('bulkColumn') + ': ' + displayName(server),
+                onClick: event => event.stopPropagation(),
+                onChange: () => onBulkToggle(server.id) }),
+              h('div', { className: 'mwb-server-body' },
+                h('div', { className: 'mwb-server-head' },
+                  h('button', { type: 'button', className: 'mwb-row-open', 'aria-controls': current ? panelId : undefined,
+                    'aria-current': current ? 'true' : undefined, disabled: locked, onClick: event => {
                       event.stopPropagation(); onSelect(server.id, event.currentTarget);
-                    } }, displayName(server)), h('span', { className: 'mwb-hint mwb-tech' }, transportLabel(t, server)),
+                    } }, displayName(server)),
+                  h('span', { className: 'mwb-transport mwb-hint mwb-tech' }, transportLabel(t, server)),
+                  h('span', { className: 'mwb-server-spacer' }),
+                  h(Heartbeat, { t, recent: beats.get(server.id) }),
+                  h(Status, { t, server })),
+                h('div', { className: 'mwb-server-meta' },
+                  h('span', { className: 'mwb-num', title: t('toolsRatio') }, number(t, server.counts?.enabledTools) + ' / ' + number(t, server.counts?.tools)),
+                  server.refreshing && h('span', { className: 'mwb-hint' }, t('refreshingTable')),
+                  h(Clock, { at: check?.at, t, short: true }),
+                  hint && h('span', { className: 'mwb-last-error', title: hint }, hint)),
+                (server.tags ?? []).length > 0 && h('div', { className: 'mwb-chips' },
+                  server.tags.map(tag => h(Chip, { key: tag, tag, active: tags.includes(tag), onTag }))),
+                h('div', { className: 'mwb-server-actions' },
                   h(Button, { kind: 'quiet', className: 'mwb-row-clone', disabled: locked,
                     'aria-label': t('clone') + ': ' + displayName(server), onClick: event => {
                       event.stopPropagation(); onClone(server);
-                    } }, t('clone')))),
-                cell(1, h(React.Fragment, null, h(Status, { t, server }), server.refreshing && h('span', { className: 'mwb-hint' }, t('refreshingTable')))),
-                cell(2, h('span', { className: 'mwb-num', title: t('toolsRatio') }, number(t, server.counts?.enabledTools) + ' / ' + number(t, server.counts?.tools))),
-                cell(3, h(React.Fragment, null, h(Clock, { at: check?.at, t, short: true }),
-                  hint && h('span', { className: 'mwb-last-error', title: hint }, hint))),
-                cell(4, (server.tags ?? []).length ? h('div', { className: 'mwb-chips' },
-                  server.tags.map(tag => h(Chip, { key: tag, tag, active: tags.includes(tag), onTag })))
-                  : h('span', { className: 'mwb-hint' }, '—')));
-            }))) : h('div', { className: 'mwb-empty' },
+                    } }, t('clone')))))}
+          )) : h('div', { className: 'mwb-empty' },
             h('strong', null, t(data.servers.length ? 'noMatches' : 'empty')),
             !data.servers.length && h('p', { className: 'mwb-muted' }, t('emptyHint')),
             h(Button, { disabled: !data.servers.length && !onAdd, onClick: data.servers.length ? reset : onAdd }, t(data.servers.length ? 'reset' : 'add'))));
@@ -2656,6 +2691,12 @@ window.__ModuleLoader__.load({
           if (metaParts.length) metaParts.push(sep);
           metaParts.push(h('span', { key: 'updated' }, refreshed));
         }
+        // Heartbeat samples come from the persisted stats read; servers without a
+        // ledger entry simply render an idle strip.
+        const beats = new Map((model.stats.data?.servers ?? []).map(row => [row.id, row.recent]));
+        const drawer = regOpen ? 'registry' : tplOpen ? 'templates' : io ? 'io' : null;
+        const closeDrawer = () => { setRegOpen(false); setTplOpen(false); setIo(null); };
+        const drawerBusy = model.pending === 'exportConfig' || model.pending === 'importConfig';
         return h('div', { className: 'mwb', ref: rootRef }, h('style', null, styles),
           h('div', { className: 'mwb-shell', 'data-pane': open ? 'detail' : 'directory' },
             h('div', { className: 'mwb-console-top' },
@@ -2664,10 +2705,11 @@ window.__ModuleLoader__.load({
                   data && h('p', { className: 'mwb-header-meta' }, metaParts)),
                 h('div', { className: 'mwb-actions' },
                   h(Button, { icon: 'reload', disabled: !!model.pending || model.overview.reading, onClick: reload }, t('reload')),
-                  h(Button, { disabled: addBlocked, 'aria-expanded': regOpen, onClick: () => setRegOpen(old => !old) }, t('registryOpen')),
-                  h(Button, { disabled: addBlocked, 'aria-expanded': tplOpen, onClick: () => setTplOpen(old => !old) }, t('templateOpen')),
-                  h(Button, { className: 'mwb-header-add', kind: 'primary', icon: 'add', disabled: addBlocked,
-                    onClick: event => newEditor('create', event) }, t('add')))),
+                  h(Button, { disabled: navigationLocked || !!drawer && drawer !== 'io', 'aria-expanded': drawer === 'io', onClick: () => { if (io) closeDrawer(); else ioApi.toggle(); } }, t('io')),
+                  h(Button, { disabled: addBlocked || !!drawer && drawer !== 'registry', 'aria-expanded': drawer === 'registry', onClick: () => { if (regOpen) closeDrawer(); else { setTplOpen(false); setIo(null); setRegOpen(true); } } }, t('registryOpen')),
+                  h(Button, { disabled: addBlocked || !!drawer && drawer !== 'templates', 'aria-expanded': drawer === 'templates', onClick: () => { if (tplOpen) closeDrawer(); else { setRegOpen(false); setIo(null); setTplOpen(true); } } }, t('templateOpen')),
+                  h(Button, { className: 'mwb-header-add', kind: 'primary', icon: 'add', disabled: addBlocked || !!drawer,
+                    onClick: event => { closeDrawer(); newEditor('create', event); } }, t('add')))),
               data && h(Distribution, { t, servers: data.servers, group, setGroup })),
             h('div', { className: 'mwb-messages' },
               model.overview.error && h(Notice, { alert: true, tone: 'error' }, h('p', null, t(model.overview.error)),
@@ -2676,21 +2718,11 @@ window.__ModuleLoader__.load({
               data && !model.overview.error && !data.active && h(Notice, { tone: 'warn' }, t('runtimeOff')),
               data && !model.overview.error && !data.autoConnect && h(Notice, { tone: 'warn' }, t('masterOff')),
               notice && h(Notice, { alert: notice.error, tone: notice.error ? 'error' : undefined }, notice.text ?? t(notice.key))),
-            regOpen && data && h(RegistryPanel, { t, reg, onQuery: value => setReg(old => ({ ...old, query: value })),
-              onSearch: () => void searchRegistry(), onPick: pickRegistry, disabled: navigationLocked || (data.servers.length ?? 0) >= 32 }),
-            tplOpen && data && h('div', { className: 'mwb-templates', role: 'group', 'aria-label': t('templates') },
-              h('p', { className: 'mwb-hint' }, t('templateHint')),
-              h('ul', { className: 'mwb-template-list', role: 'list' }, TEMPLATES.map(template => h('li', { key: template.key },
-                h(Button, { kind: 'quiet', 'aria-label': t('templateOpen') + ': ' + template.label, disabled: navigationLocked,
-                  onClick: () => openTemplate(template) }, h('span', { className: 'mwb-tpl-label' }, template.label),
-                  h('span', { className: 'mwb-hint mwb-tech' }, template.url ?? template.command)),
-                h('span', { className: 'mwb-hint' }, t(template.hint)))))),
             !data && !model.overview.error && h(Skeleton, { rows: 5 }),
             data && h('div', { className: 'mwb-grid', 'data-open': open, 'data-editing': !!editor, 'data-dash': !!dash || undefined },
               h(Directory, { t, data, selected, headingRef: directoryHeading, panelId: id, query, setQuery, sort, setSort, group, tags: tagFilter, onTag: toggleTag,
                 reset: () => { setQuery(''); setGroup('all'); setTagFilter([]); }, locked: navigationLocked, editing: !!editor,
-                onSelect: chooseServer, onAdd: addBlocked ? undefined : event => newEditor('create', event), onClone: cloneServer,
-                io, ioApi, ioBusy: model.pending === 'exportConfig' || model.pending === 'importConfig',
+                onSelect: chooseServer, onAdd: addBlocked ? undefined : event => newEditor('create', event), onClone: cloneServer, beats,
                 bulk, onBulkMode: toggleBulk, onBulkToggle: bulkToggle, onBulkRun: bulkRun }),
               editor ? h(Editor, { key: editor.serial, id, t, editor, patch: patchEditor, locked: !!model.pending || !!confirmation,
                 saving: model.pending === 'saveServer', testing: model.pending === 'testServer', canSave: canSaveDraft, stale, gone,
@@ -2699,12 +2731,22 @@ window.__ModuleLoader__.load({
                 : route || dash ? (route ? h(Detail, { t, id, server: inspected, open: !!route, headingRef: detailHeading, section: route?.section,
                   read: model.view, blocked, navigationLocked, onBack: () => back(), onSection: chooseSection,
                   onRetry: () => { if (model.view.error === 'detailStale') reload(); else void client.current?.readView(); }, render: renderSection })
-                  : h(Dashboard, { t, data, aggregate, stats: model.stats, health: model.health, healthBusy: model.pending === 'healthConfig', onHealth: configureHealth,
-                    selected, tags: tagFilter, onTag: toggleTag, onSelect: chooseServer, onClone: cloneServer })) : null,
+                  : h(Dashboard, { t, data, aggregate, stats: model.stats, health: model.health, healthBusy: model.pending === 'healthConfig', onHealth: configureHealth })) : null,
               confirmation && confirmation.kind !== 'server' && !current && h('div', { className: 'mwb-pane-body' }, renderConfirm()),
             ),
             h(StatusBar, { t, data, aggregate: model.aggregate, locked: navigationLocked, refreshed }),
-          ));
+            // The drawer lives inside the shell so it inherits the shell's color tokens.
+            drawer && data && h(Drawer, { t, title: t(drawer === 'registry' ? 'registryOpen' : drawer === 'templates' ? 'templateOpen' : 'io'), onClose: closeDrawer },
+            drawer === 'registry' ? h(RegistryPanel, { t, reg, onQuery: value => setReg(old => ({ ...old, query: value })),
+              onSearch: () => void searchRegistry(), onPick: pickRegistry, disabled: navigationLocked || (data.servers.length ?? 0) >= 32 })
+              : drawer === 'templates' ? h('div', { className: 'mwb-templates', role: 'group', 'aria-label': t('templates') },
+                h('p', { className: 'mwb-hint' }, t('templateHint')),
+                h('ul', { className: 'mwb-template-list', role: 'list' }, TEMPLATES.map(template => h('li', { key: template.key },
+                  h(Button, { kind: 'quiet', 'aria-label': t('templateOpen') + ': ' + template.label, disabled: navigationLocked,
+                    onClick: () => openTemplate(template) }, h('span', { className: 'mwb-tpl-label' }, template.label),
+                    h('span', { className: 'mwb-hint mwb-tech' }, template.url ?? template.command)),
+                  h('span', { className: 'mwb-hint' }, t(template.hint))))))
+                : h(IoPanel, { t, io, busy: drawerBusy, ...ioApi }))));
       }
 
       return { Page, PanelIcon, locale: { zh, en } };

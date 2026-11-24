@@ -100,7 +100,7 @@ async function mount(context, api, lang = 'en') {
   return { view, focus, update: next => act(async () => view.update(element(next))) };
 }
 
-test('bundle surface and a single responsive table with real distribution, filters and sorts', async context => {
+test('bundle surface and a single responsive server list with a compact filter row, search and sorts', async context => {
   const initial = deferred();
   const backend = fixture(null, { overview: () => initial.promise });
   const { view, focus } = await mount(context, backend.api);
@@ -114,13 +114,17 @@ test('bundle surface and a single responsive table with real distribution, filte
   assert.match(styles, /overflow-wrap:anywhere/);
   assert.match(styles, /--dsw-alias-state-business-primary/);
   assert.doesNotMatch(styles, /overflow:\s*(auto|scroll)/);
-  assert.match(styles, /@container seg \(max-width:9rem\)/);
+  assert.match(styles, /@container seg \(max-width:4\.4rem\)/);
   assert.match(styles, /--dsw-alias-bg-skeleton/);
-  assert.match(styles, /@keyframes mwb-seg-grow/);
   assert.match(styles, /@keyframes mwb-shimmer/);
   assert.match(styles, /prefers-reduced-motion:reduce/);
   assert.doesNotMatch(styles, /gradient/);
   assert.doesNotMatch(styles, /text-transform/);
+  assert.doesNotMatch(styles, /\.mwb-(?:card|brick)\{[^}]*box-shadow/, 'flat surfaces: no drop shadows on cards');
+  assert.match(styles, /\.mwb-heartbeat\{display:inline-flex/, 'heartbeat strip is styled');
+  assert.match(styles, /\.mwb-drawer\{display:grid/, 'secondary flows open in a drawer');
+  assert.match(styles, /\.mwb-bento\{display:grid/, 'overview uses a bento grid');
+  assert.doesNotMatch(styles, /mwb-table|mwb-fleet/, 'the five-column table and the duplicate card wall are gone');
   for (let index = 1; index <= 8; index++) assert.match(styles, new RegExp('--wb-cat-' + index + ':oklch\\('), 'palette slot ' + index);
   assert.match(styles, /prefers-color-scheme:dark\)\{\.mwb-shell\{--wb-cat-1:oklch\(/);
   assert.match(styles, /\.mwb-grid\[data-dash=true\]/);
@@ -145,14 +149,19 @@ test('bundle surface and a single responsive table with real distribution, filte
   assert.equal(pane(view), 'directory');
   assert.deepEqual(backend.calls, [['overview']]);
   assert.equal(all(view, 'div', { className: 'mwb-skeleton' }).length, 0, 'skeleton clears once data arrives');
-  assert.equal(all(view, 'div', { className: 'mwb-distribution', role: 'group' }).length, 1, 'one proportional strip');
-  assert.equal(all(view, 'button', { 'data-group': 'all' })[0].props.style.flexGrow, 3, 'all grows with the server count');
-  assert.equal(all(view, 'button', { 'data-group': 'online' })[0].props.style.flexGrow, 1, 'each segment grows with its group count');
-  assert.equal(all(view, 'button', { 'data-group': 'offline' })[0].props.style.flexGrow, 0, 'zero groups collapse to a sliver');
+  assert.equal(all(view, 'div', { className: 'mwb-distribution', role: 'group' }).length, 1, 'one filter row');
+  const segments = all(view, 'button', { className: 'mwb-segment' });
+  assert.equal(segments.length, 6, 'six filter segments');
+  assert.ok(segments.every(node => node.props.style === undefined), 'segments keep an even width; the number carries the count');
+  assert.equal(all(view, 'button', { 'data-group': 'offline' })[0].props['data-zero'], true, 'empty groups are dimmed, never collapsed');
   assert.equal(all(view, 'button', { 'data-group': 'fault' })[0].props['aria-pressed'], false);
   assert.equal(all(view, 'button', { 'data-group': 'fault' })[0].props['aria-label'], 'Needs attention: 1');
-  assert.equal(all(view, 'table').length, 1);
+  assert.equal(all(view, 'table').length, 0, 'the five-column table is gone');
+  assert.equal(all(view, 'ul', { className: 'mwb-server-list', role: 'list' }).length, 1, 'one server list');
   assert.deepEqual(tableNames(view), ['Beta', 'Alpha', long]);
+  assert.equal(all(view, 'span', { className: 'mwb-heartbeat' }).length, 3, 'one heartbeat strip per row');
+  assert.equal(all(view, 'i', { className: 'mwb-beat' })[0].props['data-tone'], 'none', 'no ledger entry renders idle slots');
+  assert.match(text(all(view, 'span', { className: 'mwb-heartbeat' })[0].props['aria-label']), /No calls recorded yet/);
   assert.equal(text(all(view, 'button', { 'data-group': 'online' })[0]), 'Online1');
   assert.equal(text(all(view, 'button', { 'data-group': 'fault' })[0]), 'Needs attention1');
   assert.match(text(view.root), /Authentication failed/);
@@ -167,7 +176,7 @@ test('bundle surface and a single responsive table with real distribution, filte
   assert.equal(pane(view), 'detail');
   assert.deepEqual(backend.calls[1], ['getServer', { id: 'Alpha', section: 'connection' }]);
   assert.equal(focus.at(-1), 'h2:Alpha');
-  assert.equal(all(view, 'table').length, 1, 'narrow and wide share the same table');
+  assert.equal(all(view, 'ul', { className: 'mwb-server-list' }).length, 1, 'narrow and wide share the same list');
   assert.match(text(view.root), /mcp\.example\.invalid:8443/);
   await click(view, 'Back to servers');
   assert.equal(pane(view), 'directory');
@@ -465,19 +474,22 @@ test('status follow is bounded and an in-flight background reply cannot publish 
   assert.ok(!tableNames(view).includes('Avoided obsolete state'));
 });
 
-test('the dashboard shows metrics, ranking, conflicts, fleet cards and a status bar when runtime is ready', async context => {
+test('the overview shows a KPI strip, a bento with ranking, conflicts and health, and never repeats the server list', async context => {
   const aggregate = { runtimeReady: true, generatedAt: now, configPath: '/home/user/.dsh/mcp/config.yaml',
     servers: [{ id: 'Alpha', calls: 7, failures: 1, active: 1, tools: 12 }, { id: 'Beta', calls: 3, failures: 3, active: 0, tools: 4 }],
     byTool: Array.from({ length: 10 }, (_, index) => ({ tool: 'tool_' + index, calls: 10 - index, failures: index === 0 ? 1 : 0,
       lastAt: now - (index + 1) * 1000, lastDurationMs: 12 })),
     conflicts: [{ tool: 'shared_tool', servers: ['Alpha', 'Beta'] }] };
+  const stats = { days: [], totals: { calls: 0, failures: 0, durationMs: 0 }, failureRate: 0, top: [], slow: [],
+    servers: [{ id: 'Alpha', recent: [{ at: now - 2000, ok: true }, { at: now - 1000, ok: false }, { at: now, ok: true }] }] };
   const backend = fixture(list(9, [row('Alpha', { status: 'connected', counts: { tools: 12, enabledTools: 11 },
     lastCheck: { at: now, durationMs: 9, ok: true }, tags: ['prod', 'edge'] }),
-    row('Beta', { status: 'error', transport: 'sse', error: { code: 'auth-rejected' } })]), { aggregate: () => aggregate });
+    row('Beta', { status: 'error', transport: 'sse', error: { code: 'auth-rejected' } })]), { aggregate: () => aggregate, statsOverview: () => stats });
   const { view } = await mount(context, backend.api);
-  assert.equal(all(view, 'section', { className: 'mwb-dashboard' }).length, 1, 'dashboard renders when runtime is ready');
-  assert.equal(all(view, 'div', { className: 'mwb-grid' })[0].props['data-dash'], true, 'grid flags the dashboard layout');
-  assert.equal(all(view, 'div', { className: 'mwb-brick' }).length, 6, 'six metric bricks');
+  assert.equal(all(view, 'section', { className: 'mwb-dashboard' }).length, 1, 'overview renders when runtime is ready');
+  assert.equal(all(view, 'div', { className: 'mwb-grid' })[0].props['data-dash'], true, 'grid flags the overview layout');
+  assert.equal(all(view, 'div', { className: 'mwb-bento' }).length, 1, 'the cards sit in a bento grid');
+  assert.equal(all(view, 'div', { className: 'mwb-brick' }).length, 6, 'six metric cells in the KPI strip');
   assert.match(text(view.root), /2Servers/);
   assert.match(text(view.root), /10Calls/);
   assert.match(text(view.root), /4Failures/);
@@ -486,14 +498,19 @@ test('the dashboard shows metrics, ranking, conflicts, fleet cards and a status 
   assert.equal(all(view, 'i', { className: 'mwb-rank-bar' })[0].props.style.inlineSize, '100%', 'top tool bar is normalized to the max');
   assert.match(text(view.root), /Tool conflicts/);
   assert.match(text(view.root), /shared_tool/);
-  assert.equal(all(view, 'ul', { className: 'mwb-fleet' })[0].children.length, 2, 'one card per server');
+  assert.equal(all(view, 'ul', { className: 'mwb-server-list' })[0].children.length, 2, 'each server appears once, in the list');
+  assert.equal(all(view, 'button').filter(candidate => text(candidate) === 'Alpha').length, 1, 'no second copy of a server on the canvas');
+  const alphaRow = all(view, 'ul', { className: 'mwb-server-list' })[0].children.find(node => text(node).includes('Alpha'));
+  const beats = alphaRow.findAll(node => node.type === 'i' && node.props.className === 'mwb-beat');
+  assert.deepEqual(beats.map(node => node.props['data-tone']), [...Array(9).fill('none'), 'ok', 'fault', 'ok'], 'heartbeat shows the newest outcomes, oldest first, right-aligned');
+  assert.equal(alphaRow.findAll(node => node.type === 'span' && node.props.className === 'mwb-heartbeat')[0].props['aria-label'], 'Last 3 calls: 2 succeeded, 1 failed');
   assert.ok(text(view.root).includes('v' + manifest.version));
   assert.match(text(view.root), /config\.yaml/);
   assert.equal(all(view, 'div', { className: 'mwb-statusbar' }).length, 1, 'persistent status bar');
   assert.match(text(view.root), /Engine running/);
   assert.equal(backend.aggregateCalls.length, 1, 'one aggregate read per overview cycle');
   await click(view, 'Alpha');
-  assert.equal(all(view, 'section', { className: 'mwb-dashboard' }).length, 0, 'the detail pane replaces the dashboard');
+  assert.equal(all(view, 'section', { className: 'mwb-dashboard' }).length, 0, 'the detail pane replaces the overview');
 });
 
 test('tag chips filter the directory with OR semantics and combine with the group and search filters', async context => {
@@ -508,7 +525,7 @@ test('tag chips filter the directory with OR semantics and combine with the grou
     assert.ok(found.length >= 1, 'chip ' + name);
     return found[0];
   };
-  assert.equal(all(view, 'button').filter(candidate => text(candidate) === 'prod').length, 2, 'table and card chips both render');
+  assert.equal(all(view, 'button').filter(candidate => text(candidate) === 'prod').length, 1, 'list chips render once');
   await action(chip('prod'));
   assert.deepEqual(tableNames(view), ['Alpha']);
   await action(chip('edge'));
@@ -681,7 +698,14 @@ test('cloning opens a copy draft with saved config and templates prefill the edi
   assert.equal(field(view, 'Call timeout (ms)').props.value, '30000');
   await click(view, 'Exit editor');
   await click(view, 'Add from template');
+  const dialog = () => all(view, 'section', { role: 'dialog' })[0];
+  assert.ok(dialog(), 'templates open in a drawer');
+  assert.match(text(dialog()), /Pick a template to open a pre-filled editor/);
+  await act(async () => dialog().props.onKeyDown({ ...clickEvent(), key: 'Escape' }));
+  assert.equal(all(view, 'section', { role: 'dialog' }).length, 0, 'Escape closes the drawer');
+  await click(view, 'Add from template');
   await clickAria(view, 'Add from template: Playwright');
+  assert.equal(all(view, 'section', { role: 'dialog' }).length, 0, 'picking a template closes the drawer');
   assert.equal(field(view, 'Launch program').props.value, 'npx @playwright/mcp@latest');
   assert.equal(field(view, 'Display name').props.value, 'Playwright');
   await click(view, 'Exit editor');

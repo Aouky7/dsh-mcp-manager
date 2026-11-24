@@ -126,6 +126,7 @@ export function createUi(React) {
     errConnectionShort: '连接失败', errRefreshShort: '目录刷新失败', errCredentialShort: '凭据缺失',
     errAuthShort: '鉴权失败', errAccessShort: '访问受限', errQuotaShort: '频率或额度受限', errTimeShort: '操作超时',
     'meta.online': '在线 {n}', 'meta.fault': '有异常 {n}', 'meta.progress': '连接中 {n}', 'meta.offline': '未连接 {n}', 'meta.disabled': '已停用 {n}',
+    heartbeatNone: '还没有调用记录', heartbeatLabel: '最近 {n} 次调用：{ok} 次成功，{fail} 次失败', drawerClose: '关闭',
     updatedJustNow: '刚刚更新', updatedMin: '{n} 分钟前更新', updatedHour: '{n} 小时前更新', updatedDay: '{n} 天前更新',
     relJustNow: '刚刚', relSec: '{n} 秒前', relMin: '{n} 分钟前', relHour: '{n} 小时前', relDay: '{n} 天前',
     dashTitle: '总览', metricServers: '服务器', rankTitle: '工具调用排行', rankMore: '另有 {n} 个工具未列出',
@@ -303,6 +304,7 @@ export function createUi(React) {
     errConnectionShort: 'Connection failed', errRefreshShort: 'Catalog refresh failed', errCredentialShort: 'Missing credential',
     errAuthShort: 'Authentication failed', errAccessShort: 'Access denied', errQuotaShort: 'Rate or quota limit', errTimeShort: 'Timed out',
     'meta.online': '{n} online', 'meta.fault': '{n} needs attention', 'meta.progress': '{n} in progress', 'meta.offline': '{n} disconnected', 'meta.disabled': '{n} disabled',
+    heartbeatNone: 'No calls recorded yet', heartbeatLabel: 'Last {n} calls: {ok} succeeded, {fail} failed', drawerClose: 'Close',
     updatedJustNow: 'Updated just now', updatedMin: 'Updated {n} min ago', updatedHour: 'Updated {n} h ago', updatedDay: 'Updated {n} d ago',
     relJustNow: 'just now', relSec: '{n}s ago', relMin: '{n}m ago', relHour: '{n}h ago', relDay: '{n}d ago',
     dashTitle: 'Overview', metricServers: 'Servers', rankTitle: 'Tool call ranking', rankMore: '{n} more tools not listed',
@@ -849,10 +851,11 @@ export function createUi(React) {
   function Distribution({ t, servers, group, setGroup }) {
     const counts = { all: servers.length, online: 0, fault: 0, progress: 0, offline: 0, disabled: 0 };
     for (const server of servers) counts[groupOf(server)]++;
+    // A compact, evenly sized filter row. Width no longer encodes the counts;
+    // the numbers do, and an empty group stays readable instead of collapsing.
     return h('div', { className: 'mwb-distribution', role: 'group', 'aria-label': t('distribution') }, groups.map(item =>
       h('button', { type: 'button', className: 'mwb-segment', key: item, 'aria-pressed': group === item, 'data-group': item,
         'data-zero': counts[item] === 0 || undefined,
-        style: { flexGrow: counts[item] },
         title: t('group.' + item) + ': ' + number(t, counts[item]),
         'aria-label': t('group.' + item) + ': ' + number(t, counts[item]),
         onClick: () => setGroup(item) }, item !== 'all' && h('i', { className: 'mwb-dot', 'data-tone': item, 'aria-hidden': true }),
@@ -869,12 +872,15 @@ export function createUi(React) {
     const sum = (rows, pick) => rows.reduce((total, row) => total + (pick(row) ?? 0), 0);
     const fleet = aggregate.servers ?? [];
     const bricks = [
-      ['servers', data.servers.length, 'metricServers'], ['online', tally.online, 'group.online'], ['fault', tally.fault, 'group.fault'],
-      ['tools', sum(data.servers, server => server.counts?.enabledTools), 'enabledTools'],
-      ['calls', sum(fleet, row => row.calls), 'calls'], ['failures', sum(fleet, row => row.failures), 'failures'],
+      ['servers', data.servers.length, 'metricServers', 'var(--wb-blue)'],
+      ['online', tally.online, 'group.online', 'var(--wb-good)'],
+      ['fault', tally.fault, 'group.fault', tally.fault ? 'var(--wb-bad-mark)' : 'var(--wb-idle)'],
+      ['tools', sum(data.servers, server => server.counts?.enabledTools), 'enabledTools', 'var(--wb-cat-5)'],
+      ['calls', sum(fleet, row => row.calls), 'calls', 'var(--wb-cat-6)'],
+      ['failures', sum(fleet, row => row.failures), 'failures', sum(fleet, row => row.failures) ? 'var(--wb-bad-mark)' : 'var(--wb-idle)'],
     ];
-    return h('div', { className: 'mwb-metrics' }, bricks.map(([key, value, label], index) =>
-      h('div', { className: 'mwb-brick', key, style: { '--cat': 'var(--wb-cat-' + (index % 8 + 1) + ')' } },
+    return h('div', { className: 'mwb-metrics' }, bricks.map(([key, value, label, tone]) =>
+      h('div', { className: 'mwb-brick', key, 'data-metric': key, style: { '--cat': tone } },
         h('div', { className: 'mwb-brick-value' }, h('i', { className: 'mwb-dot', 'aria-hidden': true }),
           h('strong', { className: 'mwb-num' }, number(t, value))),
         h('span', { className: 'mwb-hint' }, t(label)))));
@@ -1025,37 +1031,55 @@ export function createUi(React) {
       error && h(Notice, { tone: 'error', alert: true }, t(error)),
       h('div', { className: 'mwb-actions' }, h(Button, { kind: 'quiet', disabled: locked || busy || text === initial, onClick: save }, t('tagsSave'))));
   }
-  function FleetCards({ t, data, selected, tags, onTag, onSelect, onClone }) {
-    return h('ul', { className: 'mwb-fleet', role: 'list' }, data.servers.map(server => {
-      const hint = server.error ? shortFault(t, server.error) : null;
-      return h('li', { key: server.id, className: 'mwb-fleet-card', 'data-selected': selected === server,
-        onClick: event => onSelect(server.id, event.currentTarget.querySelector?.('button')) },
-      h('div', { className: 'mwb-fleet-top' },
-        h('button', { type: 'button', className: 'mwb-fleet-open', onClick: event => {
-          event.stopPropagation(); onSelect(server.id, event.currentTarget);
-        } }, displayName(server)),
-        h('span', { className: 'mwb-fleet-tools' }, h(Status, { t, server }),
-          h(Button, { kind: 'quiet', 'aria-label': t('clone') + ': ' + displayName(server), onClick: event => {
-            event.stopPropagation(); onClone(server);
-          } }, t('clone')))),
-      h('div', { className: 'mwb-fleet-meta' }, h('code', { className: 'mwb-hint mwb-tech' }, transportLabel(t, server)),
-        h('span', { className: 'mwb-num', title: t('toolsRatio') }, number(t, server.counts?.enabledTools) + ' / ' + number(t, server.counts?.tools)),
-        h(Clock, { at: server.lastCheck?.at, t, rel: true })),
-      hint && h('p', { className: 'mwb-card-error', title: hint }, hint),
-      server.tags?.length > 0 && h('div', { className: 'mwb-chips' },
-        server.tags.map(tag => h(Chip, { key: tag, tag, active: tags.includes(tag), onTag }))));
-    }));
-  }
-  function Dashboard({ t, data, aggregate, health, healthBusy, onHealth, stats, selected, tags, onTag, onSelect, onClone }) {
+  // The overview is the no-selection canvas: one flat KPI strip, then a bento
+  // with the trend given the wide slot. The server list on the left already
+  // shows every server, so the canvas never repeats it as a card wall.
+  function Dashboard({ t, data, aggregate, health, healthBusy, onHealth, stats }) {
     return h('section', { className: 'mwb-dashboard', 'aria-label': t('dashTitle') },
       h(Metrics, { t, data, aggregate }),
-      h(Ranking, { t, aggregate }),
-      h(StatsCard, { t, stats }),
-      h(Conflicts, { t, aggregate }),
-      h(HealthCard, { t, health, busy: healthBusy, onConfig: onHealth }),
-      h(FleetCards, { t, data, selected, tags, onTag, onSelect, onClone }));
+      h('div', { className: 'mwb-bento' },
+        h(StatsCard, { t, stats }),
+        h(Ranking, { t, aggregate }),
+        h(HealthCard, { t, health, busy: healthBusy, onConfig: onHealth }),
+        h(Conflicts, { t, aggregate })));
   }
-  function Directory({ t, data, selected, headingRef, panelId, query, setQuery, sort, setSort, group, tags, onTag, reset, locked, editing, onSelect, onAdd, onClone, io, ioApi, ioBusy, bulk, onBulkMode, onBulkToggle, onBulkRun }) {
+  const BEATS = 12;
+  // Heartbeat: the newest persisted tool-call outcomes of one server, oldest
+  // first, right-aligned inside a fixed twelve-slot strip so every row in the
+  // list shares the same rhythm. Slots are outcome-only; nothing else is shown.
+  function Heartbeat({ t, recent }) {
+    const rows = Array.isArray(recent) ? recent.slice(-BEATS) : [];
+    const ok = rows.filter(row => row.ok === true).length;
+    const label = rows.length
+      ? t('heartbeatLabel').replace('{n}', number(t, rows.length)).replace('{ok}', number(t, ok)).replace('{fail}', number(t, rows.length - ok))
+      : t('heartbeatNone');
+    const lead = BEATS - rows.length;
+    return h('span', { className: 'mwb-heartbeat', role: 'img', 'aria-label': label, title: label },
+      Array.from({ length: BEATS }, (_, index) => {
+        const row = index >= lead ? rows[index - lead] : null;
+        return h('i', { key: index, className: 'mwb-beat', 'data-tone': !row ? 'none' : row.ok === true ? 'ok' : 'fault', 'aria-hidden': true });
+      }));
+  }
+  // Secondary flows (registry, templates, import/export) open in a right-hand
+  // drawer so the canvas keeps its place instead of being pushed down.
+  function Drawer({ t, title, onClose, children }) {
+    const titleId = useId(), panel = useRef(null);
+    useEffect(() => {
+      if (typeof document === 'undefined') return undefined;
+      const previous = document.activeElement;
+      const node = panel.current;
+      (node?.querySelector?.('input,select,textarea') ?? node)?.focus?.();
+      return () => { if (previous && previous.isConnected) previous.focus?.(); };
+    }, []);
+    return h('div', { className: 'mwb-overlay', onMouseDown: event => { if (event.target === event.currentTarget) onClose(); } },
+      h('section', { className: 'mwb-drawer', role: 'dialog', 'aria-modal': true, 'aria-labelledby': titleId, ref: panel, tabIndex: -1,
+        onKeyDown: event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); onClose(); } } },
+        h('div', { className: 'mwb-drawer-head' },
+          h('h2', { id: titleId, className: 'mwb-heading' }, title),
+          h(Button, { kind: 'quiet', onClick: onClose }, t('drawerClose'))),
+        h('div', { className: 'mwb-drawer-body' }, children)));
+  }
+  function Directory({ t, data, selected, headingRef, panelId, query, setQuery, sort, setSort, group, tags, onTag, reset, locked, editing, onSelect, onAdd, onClone, beats, bulk, onBulkMode, onBulkToggle, onBulkRun }) {
     const id = useId();
     const lang = localeOf(t), folded = query.trim().toLocaleLowerCase(lang);
     const compareName = (a, b) => displayName(a).localeCompare(displayName(b), lang, { numeric: true, sensitivity: 'base' }) || a.id.localeCompare(b.id);
@@ -1066,62 +1090,58 @@ export function createUi(React) {
       && (!folded || [displayName(server), server.id, server.transport, transportLabel(t, server)].some(value => value.toLocaleLowerCase(lang).includes(folded))));
     const score = (server, key) => key === 'attention' ? attentionRank[groupOf(server)] : key === 'checked' ? -(server.lastCheck?.at ?? -1) : -(server.counts?.enabledTools ?? -1);
     servers.sort((a, b) => (sort === 'name' ? 0 : score(a, sort) - score(b, sort)) || compareName(a, b));
-    const cols = ['serverColumn', 'filter', 'availableTools', 'lastCheck', 'tags'];
-    const sortedCol = { name: 0, attention: 1, tools: 2, checked: 3 }[sort];
-    const sortValue = sort === 'attention' ? 'other' : sort === 'name' ? 'ascending' : 'descending';
-    function cell(index, content) {
-      return h('td', { role: 'cell' }, index > 0 && h('span', { className: 'mwb-col-label mwb-hint', 'aria-hidden': true }, t(cols[index])), content);
-    }
+    // The list is the navigation: one row per server, a status pill, the call
+    // heartbeat and the tool ratio on a single line, the fault reason below.
     return h('section', { className: 'mwb-directory', 'aria-labelledby': id },
       h('div', { className: 'mwb-section-head' }, h('h2', { className: 'mwb-subhead', id, ref: headingRef, tabIndex: -1 }, t('directory')),
         h('span', { className: 'mwb-hint mwb-num', role: 'status' }, t('results') + ': ' + number(t, servers.length) + ' / ' + number(t, data.servers.length))),
-      h('div', { className: 'mwb-compare-tools' },
+      h('div', { className: 'mwb-list-tools' },
         h(Field, { label: t('search') }, h('input', { type: 'search', value: query, maxLength: 160, placeholder: t('searchHint'), onChange: event => setQuery(event.target.value) })),
         h(Field, { label: t('sort') }, h('select', { value: sort, onChange: event => setSort(event.target.value) },
           sortKeys.map(item => h('option', { key: item, value: item }, t('sort.' + item))))),
-        h(Button, { kind: 'quiet', disabled: locked, 'aria-pressed': bulk.mode, onClick: onBulkMode }, t(bulk.mode ? 'bulkExit' : 'bulkSelect')),
-        h(Button, { kind: 'quiet', 'aria-expanded': !!io, disabled: locked, onClick: ioApi.toggle }, t('io')),
-      ),
+        h(Button, { kind: 'quiet', disabled: locked, 'aria-pressed': bulk.mode, onClick: onBulkMode }, t(bulk.mode ? 'bulkExit' : 'bulkSelect'))),
       bulk.mode && h('div', { className: 'mwb-bulk-bar' },
         h('span', { className: 'mwb-hint mwb-num', role: 'status' }, number(t, bulk.ids.length) + ' / ' + number(t, data.servers.length)),
         h(Button, { kind: 'primary', disabled: !bulk.ids.length || bulk.busy != null || locked, onClick: () => onBulkRun('bulkEnable') }, t('bulkEnable')),
         h(Button, { disabled: !bulk.ids.length || bulk.busy != null || locked, onClick: () => onBulkRun('bulkDisable') }, t('bulkDisable')),
         h(Button, { disabled: !bulk.ids.length || bulk.busy != null || locked, onClick: () => onBulkRun('bulkConnect') }, t('bulkConnect')),
         bulk.busy && h('span', { className: 'mwb-hint' }, t('bulkBusy'))),
-      io && h(IoPanel, { t, io, busy: ioBusy, ...ioApi }),
       editing && h('p', { className: 'mwb-hint' }, t('draftOpen')),
       !editing && selected && !servers.includes(selected) && h('p', { className: 'mwb-hint' }, t('outOfFilter')),
-      servers.length > 0 ? h('table', { className: 'mwb-table', role: 'table', 'aria-labelledby': id },
-        h('thead', { role: 'rowgroup' }, h('tr', { role: 'row' }, cols.map((col, index) => h('th', {
-          key: col, scope: 'col', role: 'columnheader', 'aria-sort': index === sortedCol ? sortValue : undefined,
-        }, t(col))))),
-        h('tbody', { role: 'rowgroup' }, servers.map(server => {
-          const hint = server.error ? shortFault(t, server.error) : null;
-          const check = server.lastCheck;
-          const row = { 'data-selected': selected === server, 'data-locked': locked, role: 'row', key: server.id };
-          if (!locked) row.onClick = event => onSelect(server.id, event.currentTarget.querySelector?.('button'));
-          return h('tr', row,
-            cell(0, h(React.Fragment, null,
-              bulk.mode && h('input', { type: 'checkbox', checked: bulk.ids.includes(server.id),
-                disabled: bulk.busy != null || locked, 'aria-label': t('bulkColumn') + ': ' + displayName(server),
-                onClick: event => event.stopPropagation(),
-                onChange: () => onBulkToggle(server.id) }),
-              h('button', { type: 'button', className: 'mwb-row-open', 'aria-controls': selected === server ? panelId : undefined,
-                'aria-current': selected === server ? 'true' : undefined, disabled: locked, onClick: event => {
+      servers.length > 0 ? h('ul', { className: 'mwb-server-list', role: 'list', 'aria-labelledby': id }, servers.map(server => {
+        const hint = server.error ? shortFault(t, server.error) : null;
+        const check = server.lastCheck;
+        const current = selected === server;
+        const row = { key: server.id, className: 'mwb-server', role: 'listitem', 'data-selected': current, 'data-locked': locked };
+        if (!locked) row.onClick = event => onSelect(server.id, event.currentTarget.querySelector?.('button'));
+        return h('li', row,
+          bulk.mode && h('input', { type: 'checkbox', checked: bulk.ids.includes(server.id),
+            disabled: bulk.busy != null || locked, 'aria-label': t('bulkColumn') + ': ' + displayName(server),
+            onClick: event => event.stopPropagation(),
+            onChange: () => onBulkToggle(server.id) }),
+          h('div', { className: 'mwb-server-body' },
+            h('div', { className: 'mwb-server-head' },
+              h('button', { type: 'button', className: 'mwb-row-open', 'aria-controls': current ? panelId : undefined,
+                'aria-current': current ? 'true' : undefined, disabled: locked, onClick: event => {
                   event.stopPropagation(); onSelect(server.id, event.currentTarget);
-                } }, displayName(server)), h('span', { className: 'mwb-hint mwb-tech' }, transportLabel(t, server)),
+                } }, displayName(server)),
+              h('span', { className: 'mwb-transport mwb-hint mwb-tech' }, transportLabel(t, server)),
+              h('span', { className: 'mwb-server-spacer' }),
+              h(Heartbeat, { t, recent: beats.get(server.id) }),
+              h(Status, { t, server })),
+            h('div', { className: 'mwb-server-meta' },
+              h('span', { className: 'mwb-num', title: t('toolsRatio') }, number(t, server.counts?.enabledTools) + ' / ' + number(t, server.counts?.tools)),
+              server.refreshing && h('span', { className: 'mwb-hint' }, t('refreshingTable')),
+              h(Clock, { at: check?.at, t, short: true }),
+              hint && h('span', { className: 'mwb-last-error', title: hint }, hint)),
+            (server.tags ?? []).length > 0 && h('div', { className: 'mwb-chips' },
+              server.tags.map(tag => h(Chip, { key: tag, tag, active: tags.includes(tag), onTag }))),
+            h('div', { className: 'mwb-server-actions' },
               h(Button, { kind: 'quiet', className: 'mwb-row-clone', disabled: locked,
                 'aria-label': t('clone') + ': ' + displayName(server), onClick: event => {
                   event.stopPropagation(); onClone(server);
-                } }, t('clone')))),
-            cell(1, h(React.Fragment, null, h(Status, { t, server }), server.refreshing && h('span', { className: 'mwb-hint' }, t('refreshingTable')))),
-            cell(2, h('span', { className: 'mwb-num', title: t('toolsRatio') }, number(t, server.counts?.enabledTools) + ' / ' + number(t, server.counts?.tools))),
-            cell(3, h(React.Fragment, null, h(Clock, { at: check?.at, t, short: true }),
-              hint && h('span', { className: 'mwb-last-error', title: hint }, hint))),
-            cell(4, (server.tags ?? []).length ? h('div', { className: 'mwb-chips' },
-              server.tags.map(tag => h(Chip, { key: tag, tag, active: tags.includes(tag), onTag })))
-              : h('span', { className: 'mwb-hint' }, '—')));
-        }))) : h('div', { className: 'mwb-empty' },
+                } }, t('clone')))))}
+      )) : h('div', { className: 'mwb-empty' },
         h('strong', null, t(data.servers.length ? 'noMatches' : 'empty')),
         !data.servers.length && h('p', { className: 'mwb-muted' }, t('emptyHint')),
         h(Button, { disabled: !data.servers.length && !onAdd, onClick: data.servers.length ? reset : onAdd }, t(data.servers.length ? 'reset' : 'add'))));
@@ -2156,6 +2176,12 @@ export function createUi(React) {
       if (metaParts.length) metaParts.push(sep);
       metaParts.push(h('span', { key: 'updated' }, refreshed));
     }
+    // Heartbeat samples come from the persisted stats read; servers without a
+    // ledger entry simply render an idle strip.
+    const beats = new Map((model.stats.data?.servers ?? []).map(row => [row.id, row.recent]));
+    const drawer = regOpen ? 'registry' : tplOpen ? 'templates' : io ? 'io' : null;
+    const closeDrawer = () => { setRegOpen(false); setTplOpen(false); setIo(null); };
+    const drawerBusy = model.pending === 'exportConfig' || model.pending === 'importConfig';
     return h('div', { className: 'mwb', ref: rootRef }, h('style', null, styles),
       h('div', { className: 'mwb-shell', 'data-pane': open ? 'detail' : 'directory' },
         h('div', { className: 'mwb-console-top' },
@@ -2164,10 +2190,11 @@ export function createUi(React) {
               data && h('p', { className: 'mwb-header-meta' }, metaParts)),
             h('div', { className: 'mwb-actions' },
               h(Button, { icon: 'reload', disabled: !!model.pending || model.overview.reading, onClick: reload }, t('reload')),
-              h(Button, { disabled: addBlocked, 'aria-expanded': regOpen, onClick: () => setRegOpen(old => !old) }, t('registryOpen')),
-              h(Button, { disabled: addBlocked, 'aria-expanded': tplOpen, onClick: () => setTplOpen(old => !old) }, t('templateOpen')),
-              h(Button, { className: 'mwb-header-add', kind: 'primary', icon: 'add', disabled: addBlocked,
-                onClick: event => newEditor('create', event) }, t('add')))),
+              h(Button, { disabled: navigationLocked || !!drawer && drawer !== 'io', 'aria-expanded': drawer === 'io', onClick: () => { if (io) closeDrawer(); else ioApi.toggle(); } }, t('io')),
+              h(Button, { disabled: addBlocked || !!drawer && drawer !== 'registry', 'aria-expanded': drawer === 'registry', onClick: () => { if (regOpen) closeDrawer(); else { setTplOpen(false); setIo(null); setRegOpen(true); } } }, t('registryOpen')),
+              h(Button, { disabled: addBlocked || !!drawer && drawer !== 'templates', 'aria-expanded': drawer === 'templates', onClick: () => { if (tplOpen) closeDrawer(); else { setRegOpen(false); setIo(null); setTplOpen(true); } } }, t('templateOpen')),
+              h(Button, { className: 'mwb-header-add', kind: 'primary', icon: 'add', disabled: addBlocked || !!drawer,
+                onClick: event => { closeDrawer(); newEditor('create', event); } }, t('add')))),
           data && h(Distribution, { t, servers: data.servers, group, setGroup })),
         h('div', { className: 'mwb-messages' },
           model.overview.error && h(Notice, { alert: true, tone: 'error' }, h('p', null, t(model.overview.error)),
@@ -2176,21 +2203,11 @@ export function createUi(React) {
           data && !model.overview.error && !data.active && h(Notice, { tone: 'warn' }, t('runtimeOff')),
           data && !model.overview.error && !data.autoConnect && h(Notice, { tone: 'warn' }, t('masterOff')),
           notice && h(Notice, { alert: notice.error, tone: notice.error ? 'error' : undefined }, notice.text ?? t(notice.key))),
-        regOpen && data && h(RegistryPanel, { t, reg, onQuery: value => setReg(old => ({ ...old, query: value })),
-          onSearch: () => void searchRegistry(), onPick: pickRegistry, disabled: navigationLocked || (data.servers.length ?? 0) >= 32 }),
-        tplOpen && data && h('div', { className: 'mwb-templates', role: 'group', 'aria-label': t('templates') },
-          h('p', { className: 'mwb-hint' }, t('templateHint')),
-          h('ul', { className: 'mwb-template-list', role: 'list' }, TEMPLATES.map(template => h('li', { key: template.key },
-            h(Button, { kind: 'quiet', 'aria-label': t('templateOpen') + ': ' + template.label, disabled: navigationLocked,
-              onClick: () => openTemplate(template) }, h('span', { className: 'mwb-tpl-label' }, template.label),
-              h('span', { className: 'mwb-hint mwb-tech' }, template.url ?? template.command)),
-            h('span', { className: 'mwb-hint' }, t(template.hint)))))),
         !data && !model.overview.error && h(Skeleton, { rows: 5 }),
         data && h('div', { className: 'mwb-grid', 'data-open': open, 'data-editing': !!editor, 'data-dash': !!dash || undefined },
           h(Directory, { t, data, selected, headingRef: directoryHeading, panelId: id, query, setQuery, sort, setSort, group, tags: tagFilter, onTag: toggleTag,
             reset: () => { setQuery(''); setGroup('all'); setTagFilter([]); }, locked: navigationLocked, editing: !!editor,
-            onSelect: chooseServer, onAdd: addBlocked ? undefined : event => newEditor('create', event), onClone: cloneServer,
-            io, ioApi, ioBusy: model.pending === 'exportConfig' || model.pending === 'importConfig',
+            onSelect: chooseServer, onAdd: addBlocked ? undefined : event => newEditor('create', event), onClone: cloneServer, beats,
             bulk, onBulkMode: toggleBulk, onBulkToggle: bulkToggle, onBulkRun: bulkRun }),
           editor ? h(Editor, { key: editor.serial, id, t, editor, patch: patchEditor, locked: !!model.pending || !!confirmation,
             saving: model.pending === 'saveServer', testing: model.pending === 'testServer', canSave: canSaveDraft, stale, gone,
@@ -2199,12 +2216,22 @@ export function createUi(React) {
             : route || dash ? (route ? h(Detail, { t, id, server: inspected, open: !!route, headingRef: detailHeading, section: route?.section,
               read: model.view, blocked, navigationLocked, onBack: () => back(), onSection: chooseSection,
               onRetry: () => { if (model.view.error === 'detailStale') reload(); else void client.current?.readView(); }, render: renderSection })
-              : h(Dashboard, { t, data, aggregate, stats: model.stats, health: model.health, healthBusy: model.pending === 'healthConfig', onHealth: configureHealth,
-                selected, tags: tagFilter, onTag: toggleTag, onSelect: chooseServer, onClone: cloneServer })) : null,
+              : h(Dashboard, { t, data, aggregate, stats: model.stats, health: model.health, healthBusy: model.pending === 'healthConfig', onHealth: configureHealth })) : null,
           confirmation && confirmation.kind !== 'server' && !current && h('div', { className: 'mwb-pane-body' }, renderConfirm()),
         ),
         h(StatusBar, { t, data, aggregate: model.aggregate, locked: navigationLocked, refreshed }),
-      ));
+        // The drawer lives inside the shell so it inherits the shell's color tokens.
+        drawer && data && h(Drawer, { t, title: t(drawer === 'registry' ? 'registryOpen' : drawer === 'templates' ? 'templateOpen' : 'io'), onClose: closeDrawer },
+        drawer === 'registry' ? h(RegistryPanel, { t, reg, onQuery: value => setReg(old => ({ ...old, query: value })),
+          onSearch: () => void searchRegistry(), onPick: pickRegistry, disabled: navigationLocked || (data.servers.length ?? 0) >= 32 })
+          : drawer === 'templates' ? h('div', { className: 'mwb-templates', role: 'group', 'aria-label': t('templates') },
+            h('p', { className: 'mwb-hint' }, t('templateHint')),
+            h('ul', { className: 'mwb-template-list', role: 'list' }, TEMPLATES.map(template => h('li', { key: template.key },
+              h(Button, { kind: 'quiet', 'aria-label': t('templateOpen') + ': ' + template.label, disabled: navigationLocked,
+                onClick: () => openTemplate(template) }, h('span', { className: 'mwb-tpl-label' }, template.label),
+                h('span', { className: 'mwb-hint mwb-tech' }, template.url ?? template.command)),
+              h('span', { className: 'mwb-hint' }, t(template.hint))))))
+            : h(IoPanel, { t, io, busy: drawerBusy, ...ioApi }))));
   }
 
   return { Page, PanelIcon, locale: { zh, en } };
