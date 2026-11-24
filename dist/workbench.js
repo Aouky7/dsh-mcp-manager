@@ -2,7 +2,7 @@
 window.__ModuleLoader__.load({
   id: "local-mcp-manager",
   factory(require) {
-    const manifest = {"version":"0.9.0"};
+    const manifest = {"version":"0.9.1"};
 
     /* lib/path-format.js */
     // Workbench clients can be on a different OS than the DSH host. Validate the

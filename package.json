@@ -1,6 +1,6 @@
 {
   "name": "local-mcp-manager",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "publishConfig": {
     "access": "public",
     "registry": "https://registry.npmjs.org"
@@ -14,20 +14,22 @@
     "./locale/*.json": "./locale/*.json",
     "./icon": "./assets/mcp-manager.svg"
   },
-  "description": "装进 DSH 的桌面 MCP 运维台：迁移连接、试运行、复核工具与排查故障，兼容 dsh-go 原生面板。",
+  "description": "DSH 桌面 MCP 工作台：在浏览器里管理 MCP 连接、试运行工具、复核工具变更与排查故障；兼容 dsh-go 原生面板。",
   "license": "MIT",
   "author": "Aouky7",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Aouky7/dsh-go-mcp-manager.git"
+    "url": "git+https://github.com/Aouky7/dsh-mcp-manager.git"
   },
-  "homepage": "https://github.com/Aouky7/dsh-go-mcp-manager#readme",
-  "bugs": "https://github.com/Aouky7/dsh-go-mcp-manager/issues",
+  "homepage": "https://github.com/Aouky7/dsh-mcp-manager#readme",
+  "bugs": "https://github.com/Aouky7/dsh-mcp-manager/issues",
   "keywords": [
-    "dsh-go",
     "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
     "mcp",
-    "mcp-manager"
+    "mcp-manager",
+    "model-context-protocol"
   ],
   "files": [
     "lib/",

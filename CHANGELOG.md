@@ -1,5 +1,11 @@
 # 更新记录
 
+## 0.9.1 — 2026-11-24 — 以 DSH Web 为主的定位收口
+
+- 定位调整：以 **DSH Web 桌面工作台**为主入口，dsh-go 原生面板改为「可选的随身入口」。README、npm 包描述与关键词、市场简介同步重写；关键词改为 `dsh` / `dsh-plugin` / `deepseek-harness` / `mcp` / `mcp-manager` / `model-context-protocol`，便于桌面端各插件索引按标准关键词收录。
+- 仓库更名为 `Aouky7/dsh-mcp-manager`；npm 包名保持 `local-mcp-manager`，已安装用户无感升级，配置与数据路径不变。
+- 无功能变更。
+
 ## 0.9.0 — 2026-11-24 — 桌面 MCP 管理与工具复核
 
 - 正式以桌面 DSH Web 工作台为主入口发布，同时保持对 dsh-go 原生面板的完整兼容；`engines.dsh` 与 `@deepseek-ai/dsh-*` `peerDependencies` 放宽为 `>=0.2.2-rc.1`，不再锁死单一 DSH 版本；面板 `placement` 对齐市场校验清单。

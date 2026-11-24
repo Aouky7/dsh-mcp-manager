@@ -1,10 +1,10 @@
-# MCP 管理器 · DSH 工作台
+# MCP 管理器 · DSH 桌面工作台
 
 **装进 DSH 的 MCP 运维台。** 在桌面浏览器里导入连接、试运行工具、复核工具变更，或查看本地服务为什么启动失败。不必手改配置，也不用另跑一套跨客户端的 MCP Hub。
 
-桌面 DSH Web 是主要使用入口；dsh-go 原生面板是同一套连接的随身入口。两端连到同一个 DSH 主机时共用配置、凭据与运行状态；换主机不会自动同步。本地程序和 Docker 都在 **运行 DSH 的主机** 上执行，不在打开工作台的浏览器设备上执行。
+以 **DSH Web** 为主要入口：侧栏「MCP 服务器」打开完整工作台，管理运行 DSH 的那台主机上的全部 MCP 连接。同一套连接也可以在 **dsh-go** 手机 App 的原生面板里查看和操作；两端连到同一个 DSH 主机时共用配置、凭据与运行状态，换主机不会自动同步。本地程序和 Docker 都在 **运行 DSH 的主机** 上执行，不在打开工作台的浏览器设备上执行。
 
-本仓库的 **0.9.0** 为正式版本，以桌面 DSH Web 工作台为主入口，同时兼容 **dsh-go** 原生面板。验收基线为 DSH `0.2.2-rc.1`（清单声明 `engines.dsh >=0.2.2-rc.1`，不锁死单一版本）。这是社区插件，不是独立 MCP 客户端；旧市场版本 `0.5.4` 仅含 dsh-go 原生界面。
+当前正式版本 **0.9.1**，验收基线为 DSH `0.2.2-rc.1`（清单声明 `engines.dsh >=0.2.2-rc.1`，不锁死单一版本）。这是社区插件，不是独立 MCP 客户端。
 
 ## 功能
 
@@ -25,16 +25,16 @@
 
 ## 兼容环境
 
-本地验收使用 DSH **0.2.2-rc.1**、Node.js **24.22.1** 与同版本公开 npm 主机；真实 Chromium 覆盖桌面与窄屏，Android 兼容以 dsh-go **1.1.0** 为基线。Windows/macOS 的 CI 验证独立运行；路径语法通过测试不等于所有本地程序、Windows 命令包装器或 Docker 镜像都已实机验证。
+本地验收使用 DSH **0.2.2-rc.1**、Node.js **24.22.1** 与同版本公开 npm 主机；真实 Chromium 覆盖桌面与窄屏。Windows/macOS 的 CI 验证独立运行；路径语法通过测试不等于所有本地程序、Windows 命令包装器或 Docker 镜像都已实机验证。
 
-- 原生清单最低 App 版本为 1.1.0，原生入口需要 `dshGo` 桥接。
-- 浏览器/电脑端使用 DSH Web 宿主，**不需要**安装 dsh-go 或原生桥接。Web 管理操作限主机所有者。
-- 插件包要求 Node.js >=22.19.0；DSH `0.2.2-rc.1` 主机自身要求 Node.js >=24.9.0。连接与凭据功能使用 `tools` 和 `credentials`。没有对应界面服务时，不启用那一端的入口。
+- 插件包要求 Node.js >=22.19.0；DSH `0.2.2-rc.1` 主机自身要求 Node.js >=24.9.0。连接与凭据功能使用 `tools` 和 `credentials`。
+- **DSH Web**（桌面/浏览器）：使用 DSH Web 宿主，**不需要** dsh-go 或任何原生桥接。Web 管理操作限主机所有者。
+- **dsh-go 手机 App**（可选）：原生面板最低 App 版本 1.1.0，需要 `dshGo` 桥接；Android 兼容以 dsh-go 1.1.0 为基线。没有对应界面服务时，不启用那一端的入口。
 - 其他 DSH/App 版本需要独立验收；反馈时请提供实际版本。
 
 ## 插件市场
 
-市场旧条目对应 `local-mcp-manager@0.5.4`（仅 dsh-go 原生界面）。**0.9.0** 起由同一个 npm 包同时提供 DSH 桌面工作台与 dsh-go 原生适配，可通过 DSH「发现」索引或 dsh-go 插件市场安装与升级。
+通过 DSH Web 的「发现」页添加任意 DSH 格式索引即可安装与升级（例如 `https://go.dshtui.com/market/index.json`）；dsh-go 手机 App 的插件市场收录同一 npm 包。旧版本 `0.5.4` 仅含 dsh-go 原生界面，建议升级。
 
 ## 安装和入口
 
@@ -47,10 +47,10 @@ npm run check:web
 npm pack
 ```
 
-全新安装可用 DSH 的插件管理器安装和启用打好的包，或在开发时安装这个仓库根目录。目录安装是链接，依赖要装在根目录且启用期间不要移动。**只启用 `local-mcp-manager`。**
+全新安装可用 DSH Web 的插件管理器安装和启用打好的包（或在「发现」页从索引安装），也可在开发时安装这个仓库根目录。目录安装是链接，依赖要装在根目录且启用期间不要移动。**只启用 `local-mcp-manager`。**
 
-- **Web**：侧栏「MCP 服务器」，或原插件详情的「打开管理面板」。
-- **原生**：输入框加号 → MCP，或全部功能 / 对话详情的插件页 → MCP 管理器。
+- **DSH Web**：侧栏「MCP 服务器」，或原插件详情的「打开管理面板」。
+- **dsh-go 手机 App**（可选）：输入框加号 → MCP，或全部功能 / 对话详情的插件页 → MCP 管理器。
 
 ### 升级旧安装
 
@@ -70,7 +70,7 @@ npm pack
 
 ## 数据与行为边界
 
-- 服务器文件：`$DSH_HOME/dsh-go/plugin-data/local-mcp-manager/servers.json`。
+- 服务器文件：`$DSH_HOME/dsh-go/plugin-data/local-mcp-manager/servers.json`（沿用历史路径，升级不迁移数据）。
 - 新保存的请求头/环境变量值交给宿主凭据库管理，不在 Web 回显。完整 URL 和启动参数会在配置页显示，请不要把密钥填在这两个字段。
 - 工具策略按服务器和工具名称保存；工具定义基线单独保存在 `tool-trust.json`，只记录哈希，不存说明、参数或结果。试运行确认绑定具体工具定义和参数；只读标记不等于实际只读，也不会放宽审批。未改变接口定义的服务端行为变化不在此检测范围。
 - 本地 stdio 会在当前主机执行指定程序，请只添加可信程序。插件不是程序沙箱。
@@ -99,7 +99,7 @@ npm run test:desktop
 - `npm run test:cold-start` 把 tarball 安装到临时目录，启动不含手机桥的真实 DSH，并核对工作台资源与管理 RPC。以上门禁不读实际配置或浏览器登录态。
 - [GitHub Actions](.github/workflows/ci.yml) 配置了 Linux / Windows / macOS 桌面测试，以及 Linux 真实 Chromium 和冷启动；不含自动发布。
 
-完整原生测试还需要 dsh-go 自带的 `dsh-go-plugin` 开发工具包。默认从 `${DSH_HOME:-$HOME/.dsh}/skills/dsh-go-plugin/kit` 查找，可用 `DSH_GO_PLUGIN_KIT` 指向其他 kit 目录。
+完整原生面板测试还需要 dsh-go 自带的 `dsh-go-plugin` 开发工具包（仅 dsh-go 手机 App 那一端需要）。默认从 `${DSH_HOME:-$HOME/.dsh}/skills/dsh-go-plugin/kit` 查找，可用 `DSH_GO_PLUGIN_KIT` 指向其他 kit 目录。
 
 ```sh
 npm test
@@ -115,7 +115,7 @@ node "$DSH_DIR/skills/dsh-go-plugin/kit/bin/check.mjs" \
 
 ## 反馈
 
-请通过 [Issues](https://github.com/Aouky7/dsh-go-mcp-manager/issues) 提供 App/DSH/Node 版本、连接方式、复现步骤和脱敏错误提示。不要上传 Key、Token、完整凭据库或包含私人参数的配置。
+请通过 [Issues](https://github.com/Aouky7/dsh-mcp-manager/issues) 提供 App/DSH/Node 版本、连接方式、复现步骤和脱敏错误提示。不要上传 Key、Token、完整凭据库或包含私人参数的配置。
 
 功能与修复记录见 [CHANGELOG.md](CHANGELOG.md)。第三方依赖说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 

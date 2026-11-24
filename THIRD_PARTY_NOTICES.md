@@ -1,6 +1,6 @@
 # Third-party dependencies
 
-This repository distributes the plugin source. It does not vendor the dsh-go app, the DSH engine, or dependency source trees. Package installation obtains dependencies separately; their license and copyright notices remain authoritative.
+This repository distributes the plugin source. It does not vendor the DSH engine, the dsh-go app, or dependency source trees. Package installation obtains dependencies separately; their license and copyright notices remain authoritative.
 
 Direct runtime dependencies and host peers:
 

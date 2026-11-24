@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "MCP manager",
-    "description": "Manage this host’s MCP connections, tools and approval rules. The dsh-go native panel and Web workbench share the same servers."
+    "title": "MCP Manager",
+    "description": "MCP workbench for DSH desktop: manage this host’s MCP connections, run tools, review definition changes and troubleshoot failures. The Web workbench and the optional dsh-go mobile panel share the same servers."
   }
 }
