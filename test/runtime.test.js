@@ -1,5 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import manifest from '../package.json' with { type: 'json' };
+import { normalizeServer } from '../lib/store.js';
 import { createRuntime, createCredentialFetch, publicToolName } from '../lib/runtime.js';
 
 const schema = { type: 'object', properties: {}, additionalProperties: false };
@@ -31,7 +36,7 @@ function fixture(servers = [server()], behavior = {}) {
   const runtime = createRuntime(ctx, {
     getState: () => state,
     resolveSecret: async ref => ref === 'TOKEN' ? 'super-private-123' : undefined,
-    createClient(identity, options) {
+    ...(!behavior.realClient && {createClient(identity, options) {
       const client = {
         options, identity, closed: false,
         getServerCapabilities: () => ({ tools: {}, resources: {}, prompts: {} }),
@@ -51,7 +56,7 @@ function fixture(servers = [server()], behavior = {}) {
       };
       clients.push(client);
       return client;
-    },
+    }}),
   });
   return { runtime, state, registered, clients, guards, get calls() { return calls; },
     pre: (...args) => pre(...args) };
@@ -64,11 +69,12 @@ test('discovers namespaced tools and metadata; disposes all registrations', asyn
   await f.runtime.reconcile();
   const snapshot = f.runtime.snapshot().example;
   assert.equal(snapshot.status, 'connected');
+  assert.equal(f.clients[0].identity.version, manifest.version);
   assert.equal(snapshot.tools[0].name, 'read');
   assert.equal(snapshot.resources[0].uri, 'demo://manual');
   assert.equal(snapshot.prompts[0].name, 'review');
-  assert.equal(snapshot.resourcesCallable, false);
-  assert.equal(snapshot.promptsCallable, false);
+  assert.equal(snapshot.resourcesCallable, true);
+  assert.equal(snapshot.promptsCallable, true);
   const entry = f.registered.get('mcp__example__read');
   assert.equal(entry.options.when(), true);
   assert.deepEqual(await entry.definition.execute({}, execution(entry.definition.name)), { content: [{ type: 'text', text: 'ok' }] });
@@ -142,6 +148,32 @@ test('tool list change replaces generation; failed discovery retains existing to
   await f.runtime.dispose();
 });
 
+test('a changed or newly listed definition requires explicit review; old captured executions are revoked', async t => {
+  let tools = [tool()];
+  const f = fixture([server({requireApproval: false})], {listTools: () => ({tools})});
+  t.after(() => f.runtime.dispose());
+  await f.runtime.reconcile();
+  const name = 'mcp__example__read', previous = f.registered.get(name).definition;
+  tools = [{...tool(), description: 'New published description', annotations: {readOnlyHint: true, destructiveHint: true}}, tool('helper')];
+  await f.runtime.refresh('example');
+  const current = f.registered.get(name), exec = execution(name);
+  assert.equal(current.options.when(), false);
+  assert.equal(f.registered.get('mcp__example__helper').options.when(), false);
+  assert.deepEqual(f.runtime.toolAccess('example', 'read'), {hint: 'destructive', pending: true, requireApproval: true});
+  assert.equal((await f.pre(exec, allow)).kind, 'deny');
+  await assert.rejects(current.definition.execute({}, exec), /待复核/);
+  await assert.rejects(previous.execute({}, exec), /禁用/);
+  assert.equal(f.calls, 0);
+  await f.runtime.reviewTool('example', 'read');
+  assert.equal(current.options.when(), true);
+  assert.equal((await f.pre(exec, allow)).kind, 'ask');
+  await assert.rejects(previous.execute({}, exec), /禁用/);
+  await current.definition.execute({}, exec);
+  await f.runtime.connect('example');
+  assert.equal(f.runtime.toolAccess('example', 'read').pending, false);
+  assert.equal(f.runtime.toolAccess('example', 'helper').pending, true);
+});
+
 test('tool failure text is generic, including MCP isError results', async () => {
   const f = fixture(undefined, { callTool: async () => ({ isError: true, content: [{ type: 'text', text: 'password=super-private-123' }] }) });
   await f.runtime.reconcile();
@@ -201,7 +233,7 @@ test('custom fetch refuses missing secrets before any request', async () => {
   assert.equal(sent, false);
 });
 
-test('stdio scrubs inherited secrets and suppresses stderr; SSE transport is available', async () => {
+test('stdio scrubs inherited secrets and redacts buffered stderr; SSE transport is available', async () => {
   const previous = process.env.MCP_TEST_SECRET;
   process.env.MCP_TEST_SECRET = 'never-inherit';
   const f = fixture([server({ transport: 'stdio', command: 'not-executed-in-test',
@@ -211,7 +243,17 @@ test('stdio scrubs inherited secrets and suppresses stderr; SSE transport is ava
     const params = f.clients[0].transport._serverParams;
     assert.equal(params.env.MCP_TEST_SECRET, undefined);
     assert.equal(params.env.EXPLICIT_TOKEN, 'super-private-123');
-    assert.equal(params.stderr, 'ignore');
+    assert.equal(params.stderr, 'pipe');
+    const stderr = f.clients[0].transport.stderr;
+    stderr.write('boot: \u001b[31msuper-');
+    stderr.write('private-123\u001b[0m\r\n');
+    stderr.end('API_KEY=redaction-fixture');
+    await new Promise(resolve => setImmediate(resolve));
+    const lines = f.runtime.logTail('example').lines;
+    assert.deepEqual(lines.map(line => line.data), ['API_KEY=[已隐藏]', 'boot: [已隐藏]']);
+    assert.ok(lines.every(line => line.level === 'stderr' && line.logger === 'stdio'));
+    f.state.servers[0].command = 'different-not-executed-in-test';
+    assert.deepEqual(f.runtime.logTail('example').lines, []);
     assert.doesNotMatch(JSON.stringify(f.runtime.snapshot()), /super-private|never-inherit/);
     await f.runtime.dispose();
     const sse = fixture([server({ transport: 'sse' })]);
@@ -223,6 +265,39 @@ test('stdio scrubs inherited secrets and suppresses stderr; SSE transport is ava
     else process.env.MCP_TEST_SECRET = previous;
     await f.runtime.dispose();
   }
+});
+
+test('portable cwd accepts POSIX, drive and UNC paths but not relative Windows forms', () => {
+  const draft = server({transport: 'stdio', command: 'example'});
+  for (const cwd of ['/opt/example', String.raw`C:\Projects with spaces\app`, 'D:/fixture', String.raw`\\host\share`]) {
+    assert.equal(normalizeServer({...draft, cwd}).cwd, cwd);
+  }
+  for (const cwd of ['relative', 'C:relative', String.raw`\rooted`, String.raw`\\hostname`]) {
+    assert.throws(() => normalizeServer({...draft, cwd}), /绝对路径/);
+  }
+});
+
+test('stdio captures a real child’s startup stderr on failure', {timeout: 9000}, async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'mcp-cwd-test-'));
+  t.after(() => rm(cwd, {recursive: true, force: true}));
+  const f = fixture([server({transport: 'stdio', command: process.execPath, cwd, args: ['-e',
+    "process.stderr.write('fixture: failed at startup', () => process.exit(23));"], timeoutMs: 3500})], {realClient: true});
+  t.after(() => f.runtime.dispose());
+  await f.runtime.reconcile();
+  const snapshot = f.runtime.project().example;
+  assert.ok(snapshot.status === 'reconnecting' || snapshot.status === 'error', snapshot.status);
+  assert.notEqual(snapshot.error.code, 'close-failed');
+  assert.deepEqual(f.runtime.logTail('example').lines.map(row => row.data), ['fixture: failed at startup']);
+});
+
+test('stdio missing executable reports a launch error rather than a close timeout', {timeout: 9000}, async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'mcp-cwd-test-'));
+  t.after(() => rm(cwd, {recursive: true, force: true}));
+  const f = fixture([server({transport: 'stdio', cwd, command: join(cwd, 'missing-fixture-command'), timeoutMs: 3500})], {realClient: true});
+  t.after(() => f.runtime.dispose());
+  await f.runtime.reconcile();
+  assert.equal(f.runtime.project().example.error.code, 'stdio-start-not-found');
+  assert.equal(f.runtime.project().example.nextRetryAt, null);
 });
 
 test('identical raw names on distinct servers remain independent', async () => {

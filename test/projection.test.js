@@ -17,7 +17,7 @@ function fixture(t, options = {}) {
       { name: 'search', description: 'Search documents', inputSchema: { type: 'object', properties: { query: { type: 'string' } } } },
     ],
     resources: [{ name: 'Manual', uri: 'docs://manual', description: 'A manual', mimeType: 'text/plain', contents: 'not projected' }],
-    prompts: [{ name: 'Review', description: 'Review a document', arguments: [{ name: 'document', description: 'not projected' }] }],
+    prompts: [{ name: 'Review', description: 'Review a document', arguments: [{ name: 'document', description: 'Document id' }] }],
     metadataUnavailable: { resources: false, prompts: true },
   };
   slot.retries = 2;
@@ -78,14 +78,15 @@ test('overview includes bounded records and counts without catalog definitions',
   assert.ok(result.tools.every(tool => !('inputSchema' in tool)));
 });
 
-test('catalog includes only minimal metadata for an explicitly selected server', t => {
+test('catalog includes minimal metadata plus prompt argument definitions for one server', t => {
   const { runtime, slot } = fixture(t);
-  Object.defineProperty(slot.view.prompts[0], 'arguments', { get() { throw Error('catalog accessed prompt arguments'); } });
+  Object.defineProperty(slot.view.resources[0], 'contents', { get() { throw Error('catalog accessed resource contents'); } });
   const result = runtime.project({ serverId: 'alpha', detail: 'catalog' }).alpha;
   assert.deepEqual(result.resources, [{ name: 'Manual', uri: 'docs://manual', description: 'A manual', mimeType: 'text/plain' }]);
-  assert.deepEqual(result.prompts, [{ name: 'Review', description: 'Review a document' }]);
+  assert.deepEqual(result.prompts, [{ name: 'Review', description: 'Review a document',
+    arguments: [{ name: 'document', description: 'Document id', required: false }] }]);
   assert.deepEqual(result.metadataUnavailable, { resources: false, prompts: true });
-  assert.doesNotMatch(JSON.stringify(result), /inputSchema|arguments|not projected/);
+  assert.doesNotMatch(JSON.stringify(result), /inputSchema|contents|not projected/);
   assert.equal('resources' in runtime.project({ detail: 'catalog' }).alpha, false);
 });
 
@@ -95,7 +96,8 @@ test('server filtering avoids reading other catalogs and supplies disconnected d
   assert.deepEqual(Object.keys(beta), ['beta']);
   assert.deepEqual(beta.beta, {
     status: 'disabled', error: null, refreshing: false, lastCheck: null, serverInfo: null,
-    retries: 0, nextRetryAt: null, counts: { tools: 0, enabledTools: 0, resources: 0, prompts: 0 }, tools: [],
+    retries: 0, nextRetryAt: null, counts: { tools: 0, enabledTools: 0, resources: 0, prompts: 0 },
+    loggingCallable: false, tools: [],
   });
   Object.defineProperty(slot.view, 'tools', { get() { throw Error('read unselected catalog'); } });
   assert.deepEqual(Object.keys(runtime.project({ serverId: 'beta' })), ['beta']);

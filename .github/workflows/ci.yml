@@ -1,0 +1,63 @@
+name: Desktop MCP checks
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-mcp-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  npm_config_registry: https://registry.npmjs.org
+
+jobs:
+  desktop:
+    name: Desktop regression (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24.22.1'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run check:web
+      - run: npm run test:desktop
+
+  workbench:
+    name: Real DSH host and Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '24.22.1'
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run check:web
+      - name: Install the compatible DSH engine in a temporary directory
+        run: |
+          engine_root="$RUNNER_TEMP/mcp-dsh"
+          dsh_version=$(node -p 'require("./package.json").engines.dsh')
+          npm install --prefix "$engine_root" --no-save --ignore-scripts --no-audit --no-fund "@deepseek-ai/dsh@$dsh_version"
+          printf 'TEST_DSH_BIN=%s/node_modules/@deepseek-ai/dsh/lib/bin.js\n' "$engine_root" >> "$GITHUB_ENV"
+      - name: Install headless Chromium
+        run: ./node_modules/.bin/playwright-core install chromium --only-shell --with-deps
+      - run: npm run test:desktop
+      - run: npm run test:browser
+      - run: npm run test:cold-start

@@ -4,12 +4,14 @@ This repository distributes the plugin source. It does not vendor the dsh-go app
 
 Direct runtime dependencies and host peers:
 
-- `@modelcontextprotocol/client` — 2.3.0 — MIT — official MCP TypeScript client SDK.
+- `@modelcontextprotocol/client` — 2.4.0 — Apache-2.0 — official MCP TypeScript client SDK.
 - `@deepseek-ai/cordis` — 4.1.x — MIT — host plugin lifecycle.
 - `@deepseek-ai/schemastery` — 3.19.x — MIT — host configuration schema.
 - `@deepseek-ai/dsh-mcp-client` — 0.2.2-rc.1 — MIT — MCP tool-definition integration.
 - `@deepseek-ai/dsh-credentials` — 0.2.2-rc.1 — MIT — host credential references and storage integration.
 - `@deepseek-ai/dsh-subprocess` — 0.2.2-rc.1 — MIT — host subprocess environment filtering.
+- `@deepseek-ai/dsh-typert-protocol` — 0.2.2-rc.1 — MIT — authenticated Host/Client RPC integration.
+- `zod` — 4.6.6 — MIT — Host RPC payload and result validation. The generated browser factory uses DSH’s existing Zod and React runtimes; it does not ship them.
 
 All transitive package versions are listed in `package-lock.json`. This project uses standard MCP and DSH APIs; it does not claim authorship of the protocol, SDKs, host, or the general concept of an MCP manager.
 

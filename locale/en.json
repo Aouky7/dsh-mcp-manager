@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "MCP manager",
+    "description": "Manage this host’s MCP connections, tools and approval rules. The dsh-go native panel and Web workbench share the same servers."
+  }
+}
