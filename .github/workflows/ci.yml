@@ -53,7 +53,7 @@ jobs:
       - name: Install the compatible DSH engine in a temporary directory
         run: |
           engine_root="$RUNNER_TEMP/mcp-dsh"
-          dsh_version=$(node -p 'require("./package.json").engines.dsh')
+          dsh_version="${DSH_TEST_VERSION:-0.2.2-rc.1}"
           npm install --prefix "$engine_root" --no-save --ignore-scripts --no-audit --no-fund "@deepseek-ai/dsh@$dsh_version"
           printf 'TEST_DSH_BIN=%s/node_modules/@deepseek-ai/dsh/lib/bin.js\n' "$engine_root" >> "$GITHUB_ENV"
       - name: Install headless Chromium

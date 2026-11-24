@@ -9,11 +9,32 @@ const source = []
 // Generated module has one browser factory, with no Node imports or duplicate
 // React builds. Keep every supported source import explicit at this boundary.
 const allowedImports = new Map([
-  ['ui', ["import { styles } from './styles.js'", "import { isPortableAbsoluteCwd } from '../../lib/path-format.js'", "import manifest from '../../package.json' with { type: 'json' }"]],
+  ['ui-helpers', [
+    "import { en } from './ui-locale.js'",
+    "import { isPortableAbsoluteCwd } from '../../lib/path-format.js'",
+    "import manifest from '../../package.json' with { type: 'json' }",
+  ]],
+  ['ui-requests', [
+    "import { rpcErrorKey, stamped, number, blankRead, startModel } from './ui-helpers.js'",
+  ]],
+  ['ui-directory', [
+    "import { localeOf, displayName, statusOf, transportLabel, groups, attentionRank, sortKeys, shortFault, groupOf, online, number, duration, relative, updated, VERSION, tagTone, middlePath } from './ui-helpers.js'",
+  ]],
+  ['ui-detail', [
+    "import { transports, localeOf, displayName, statusOf, transportLabel, rpcErrorKey, viewErrorText, sections, groupOf, stamped, online, number, duration, updated, statusTone, playgroundInfo, blankRead } from './ui-helpers.js'",
+  ]],
+  ['ui', [
+    "import { styles } from './styles.js'",
+    "import { zh, en } from './ui-locale.js'",
+    "import { conflictCodes, localeOf, displayName, errorCode, rpcErrorKey, groupOf, stamped, online, number, updated, cloneId, playgroundInfo, downloadText, TEMPLATES, startModel, makeDraft, saveInput } from './ui-helpers.js'",
+    "import { createRequests } from './ui-requests.js'",
+    "import { createDirectoryUi } from './ui-directory.js'",
+    "import { createDetailUi } from './ui-detail.js'",
+  ]],
   ['client-entry', ["import { PACKAGE, NAMESPACE, PANEL_ID, METHODS, createContract } from './contract.js'", "import { createUi } from './ui.js'"]],
 ])
 source.push(`\n    const manifest = ${JSON.stringify({version: manifest.version})};\n`)
-for (const name of ['path-format', 'contract', 'styles', 'ui', 'client-entry']) {
+for (const name of ['path-format', 'contract', 'styles', 'ui-locale', 'ui-helpers', 'ui-requests', 'ui-directory', 'ui-detail', 'ui', 'client-entry']) {
   const file = name === 'path-format' ? 'lib/path-format.js' : `src/workbench/${name}.js`
   const text = await read(file)
   const expected = new Set(allowedImports.get(name) ?? [])

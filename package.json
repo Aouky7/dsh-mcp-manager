@@ -54,7 +54,7 @@
   },
   "engines": {
     "node": ">=22.19.0",
-    "dsh": "0.2.2-rc.1"
+    "dsh": ">=0.2.2-rc.1"
   },
   "dsh": {
     "bundle": {
@@ -74,10 +74,10 @@
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "~4.1.0",
-    "@deepseek-ai/dsh-credentials": "0.2.2-rc.1",
-    "@deepseek-ai/dsh-mcp-client": "0.2.2-rc.1",
-    "@deepseek-ai/dsh-subprocess": "0.2.2-rc.1",
-    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.1",
+    "@deepseek-ai/dsh-credentials": ">=0.2.2-rc.1",
+    "@deepseek-ai/dsh-mcp-client": ">=0.2.2-rc.1",
+    "@deepseek-ai/dsh-subprocess": ">=0.2.2-rc.1",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.2.2-rc.1",
     "@deepseek-ai/schemastery": "~3.19.0"
   },
   "dependencies": {
@@ -118,7 +118,6 @@
           "title": "MCP 管理器",
           "icon": "server",
           "placement": [
-            "plugin",
             "features",
             "session.tab",
             "chat.panel"
