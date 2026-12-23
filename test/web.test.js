@@ -292,7 +292,8 @@ test('Cordis entry exports one service over native state and follows runtime rea
     else process.env.DSH_HOME = previousHome
   })
   await apply(ctx, {autoConnect: false})
-  const web = services.get('mcpManager')
+  assert.equal(services.has('mcpManager'), false, 'DSH 0.3+ owns the mcpManager service key')
+  const web = services.get('localMcpManager')
   assert.equal(web.apiVersion, 1)
   assert.equal(web.overview().active, false)
   await expectError(web.saveServer(save(0, 'create', {headers: [{name: 'x-api-key', value: 'fixture-only'}]})), 'VAULT_UNAVAILABLE')
@@ -309,6 +310,6 @@ test('Cordis entry exports one service over native state and follows runtime rea
     on, get: ctx.get, tools: {guard: () => () => {}, register: () => assert.fail('total switch disabled')},
   })
   assert.equal(web.overview().active, true)
-  assert.equal(services.get('mcpManager'), web)
+  assert.equal(services.get('localMcpManager'), web)
   await expectError(web.connect({id: 'sample'}), 'AUTO_CONNECT_DISABLED')
 })

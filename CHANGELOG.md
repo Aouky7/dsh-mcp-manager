@@ -1,5 +1,11 @@
 # 更新记录
 
+## 0.9.2 — 2026-12-23 — 兼容 DSH 0.3 内置 MCP 管理器
+
+- 修复在 DSH 0.3 上因重复注册 `mcpManager` 服务而无法加载的问题（`service "mcpManager" has been registered at <McpServerManager>`）：插件自己的控制器改注册为 `localMcpManager`，不再占用宿主内置 MCP 管理器使用的服务名。工作台 RPC 命名空间 `mcpManagerWorkbench`、数据文件与配置格式不变。
+- 放宽 `@deepseek-ai/cordis` 与 `@deepseek-ai/schemastery` 的 peer 范围，适配 DSH 0.3.0-rc.5 运行时（cordis 4.2.x、schemastery 3.20.x）；验收基线更新为 DSH 0.3.0-rc.5，CI 的 DSH 测试版本同步更新。
+- 与内置 MCP 管理器并存时，插件仍管理自己的 `servers.json`；不要把同一台服务器同时配置在内置管理器和本插件中，两边生成的工具名相同（`mcp__<server>__<tool>`）。
+
 ## 0.9.1 — 2026-11-24 — 以 DSH Web 为主的定位收口
 
 - 定位调整：以 **DSH Web 桌面工作台**为主入口，dsh-go 原生面板改为「可选的随身入口」。README、npm 包描述与关键词、市场简介同步重写；关键词改为 `dsh` / `dsh-plugin` / `deepseek-harness` / `mcp` / `mcp-manager` / `model-context-protocol`，便于桌面端各插件索引按标准关键词收录。
