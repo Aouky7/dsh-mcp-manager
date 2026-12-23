@@ -300,6 +300,18 @@ test('stdio missing executable reports a launch error rather than a close timeou
   assert.equal(f.runtime.project().example.nextRetryAt, null);
 });
 
+test('stdio launch error reported after start through the client error event keeps its category', async () => {
+  const f = fixture([server({transport: 'stdio', command: '/missing-fixture-command', timeoutMs: 3500})], {
+    async connect(client) {
+      client.onerror?.(Object.assign(new Error('spawn /missing-fixture-command ENOENT'), {code: 'ENOENT'}));
+      throw Object.assign(new Error('Connection closed'), {code: 'CONNECTION_CLOSED'});
+    },
+  });
+  await f.runtime.reconcile();
+  assert.equal(f.runtime.project().example.error.code, 'stdio-start-not-found');
+  assert.equal(f.runtime.project().example.nextRetryAt, null);
+});
+
 test('identical raw names on distinct servers remain independent', async () => {
   const f = fixture([server(), server({ id: 'other' })]);
   await f.runtime.reconcile();
