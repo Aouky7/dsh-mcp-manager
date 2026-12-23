@@ -214,8 +214,8 @@ try {
   // Assert the launch affordance is on the ORIGINAL plugin details, not a
   // second package. Opening this via the real host page is part of acceptance.
   await page.getByRole('button', { name: match('Plugins', '插件') }).click()
-  const packageLabel = page.getByRole('button', { name: match('View MCP manager', '查看 MCP 管理器') }).or(
-    page.getByText(match('MCP manager', 'MCP 管理器'), { exact: true }),
+  const packageLabel = page.getByRole('button', { name: match('View MCP [Mm]anager', '查看 MCP 管理器') }).or(
+    page.getByText(match('MCP [Mm]anager', 'MCP 管理器'), { exact: true }),
   ).first()
   await packageLabel.waitFor({ timeout: 16_000 })
   await packageLabel.focus()
